@@ -116,6 +116,8 @@ TEST (1)
   EXPECT_EQ (g.author_contact (), "ac");
   g.set_license ("free");
   EXPECT_EQ (g.license (), "free");
+  g.set_screenshot_url ("screenshot_url");
+  EXPECT_EQ (g.screenshot_url (), "screenshot_url");
   g.set_authored_time (QDateTime ());
   EXPECT_EQ (g.authored_time ().isNull (), true);
 #if QT_VERSION >= 0x40700
@@ -574,3 +576,24 @@ TEST (6)
   gg1.merge_with (gg2);
   EXPECT_EQ (grains_to_string (gg1, true), "[a[b(),a(1.1:url2),c()],b[x()],c[y()]]");
 }
+
+//  screenshot from URL's
+TEST (7)
+{
+  lay::SaltGrain g;
+  g.set_screenshot_url (tl::combine_path (tl::testsrc (), "testdata/img/doesnotexist.png"));
+
+  try {
+    g.ensure_screenshot_loaded ();
+    EXPECT_EQ (true, false);
+  } catch (tl::Exception &) {
+    //  expected.
+  }
+
+  g.set_screenshot_url (tl::combine_path (tl::testsrc (), "testdata/img/gs.png"));
+  g.ensure_screenshot_loaded ();
+
+  EXPECT_EQ (g.screenshot_url (), std::string ());
+  EXPECT_EQ (g.screenshot ().width (), 1027);
+}
+

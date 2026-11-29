@@ -540,6 +540,10 @@ Salt::create_grain (const SaltGrain &templ, SaltGrain &target, double timeout, t
   if (res) {
 
     target.set_installed_time (QDateTime::currentDateTime ());
+    try {
+      target.ensure_screenshot_loaded ();
+    } catch (...) {
+    }
     target.save ();
 
     //  Execute "_install.lym" if it exists

@@ -216,6 +216,12 @@ SaltGrainPropertiesDialog::update_icon ()
 void
 SaltGrainPropertiesDialog::update_screenshot ()
 {
+  try {
+    m_grain.ensure_screenshot_loaded ();
+  } catch (...) {
+    //  ignore errors
+  }
+
   if (m_grain.screenshot ().isNull ()) {
     screenshot_config_button->setIcon (QIcon (":/add_16px.png"));
   } else {

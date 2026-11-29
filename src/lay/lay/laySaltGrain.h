@@ -317,6 +317,40 @@ public:
   void set_screenshot (const QImage &i);
 
   /**
+   *  @brief Gets the screenshot URL
+   *  The screenshot URL is an alternative way to specify a screenshot,
+   *  used to reduce the size of the package repository index.
+   *
+   *  Use \ensure_screenshot_loaded to make sure the screenshot
+   *  object reflects the screenshot image.
+   */
+  const std::string &screenshot_url () const
+  {
+    return m_screenshot_url;
+  }
+
+  /**
+   *  @brief Sets the screenshot URL
+   */
+  void set_screenshot_url (const std::string &s)
+  {
+    m_screenshot_url = s;
+  }
+
+  /**
+   *  @brief Ensures the screenshot image is loaded
+   *
+   *  After this method is called, the screenshot object
+   *  will be valid or a null image.
+   *
+   *  The screenshot URL is reset to an empty string after the image
+   *  was loaded successfully.
+   *
+   *  An error is thrown if the screenshot could not be loaded.
+   */
+  void ensure_screenshot_loaded ();
+
+  /**
    *  @brief Gets the absolute file path of the installed grain
    *  This is the file path to the grain folder.
    */
@@ -509,6 +543,7 @@ private:
   bool m_hidden;
   QDateTime m_authored_time, m_installed_time;
   QImage m_icon, m_screenshot;
+  std::string m_screenshot_url;
   std::vector<SaltGrainDependency> m_dependencies;
 };
 

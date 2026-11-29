@@ -281,6 +281,17 @@ SaltGrainDetailsTextWidget::details_text ()
   }
   stream << "</p>";
 
+  if (! g->screenshot_url ().empty ()) {
+    try {
+      g->ensure_screenshot_loaded ();
+    } catch (tl::Exception &ex) {
+      stream << "<br/>";
+      stream << "<h3>" << QObject::tr ("Screenshot") << "</h3><p><font color='red'><b>" << QObject::tr ("Error loading screenshot image from URL: ") << tl::to_qstring (g->screenshot_url ()) << "</b></font></p>";
+      stream << "<pre>" << tl::to_qstring (tl::escaped_to_html (ex.basic_msg ())) << "</pre>";
+    } catch (...) {
+    }
+  }
+
   if (! g->screenshot ().isNull ()) {
     stream << "<br/>";
     stream << "<h3>" << QObject::tr ("Screenshot") << "</h3><p><img src=\":/screenshot\"/></p>";

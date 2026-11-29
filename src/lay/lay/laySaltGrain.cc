@@ -63,6 +63,7 @@ SaltGrain::operator== (const SaltGrain &other) const
          m_doc_url == other.m_doc_url &&
          m_icon == other.m_icon &&
          m_screenshot == other.m_screenshot &&
+         m_screenshot_url == other.m_screenshot_url &&
          m_dependencies == other.m_dependencies &&
          m_author == other.m_author &&
          m_author_contact == other.m_author_contact &&
@@ -207,6 +208,37 @@ void
 SaltGrain::set_screenshot (const QImage &i)
 {
   m_screenshot = i;
+}
+
+void
+SaltGrain::ensure_screenshot_loaded ()
+{
+  if (! m_screenshot_url.empty ()) {
+
+    std::string url = m_screenshot_url;
+
+    //  base relative URL's on the salt mine URL
+    if (url.find ("http:") != 0 && url.find ("https:") != 0 && url.find ("file:") != 0 && !url.empty() && url[0] != '/' && url[0] != '\\' && lay::SaltController::instance ()) {
+
+      //  replace the last component ("repository.xml") by the given path
+      QUrl sami_url (tl::to_qstring (lay::SaltController::instance ()->salt_mine_url ()));
+      QStringList path_comp = sami_url.path ().split (QString::fromUtf8 ("/"));
+      if (! path_comp.isEmpty ()) {
+        path_comp.pop_back ();
+      }
+      sami_url.setPath (path_comp.join (QString::fromUtf8 ("/")));
+
+      url = tl::to_string (sami_url.toString ()) + "/" + url;
+
+    }
+
+    tl::InputStream stream (url);
+    std::string image = stream.read_all ();
+
+    m_screenshot = QImage::fromData (QByteArray::fromBase64 (QByteArray (image.c_str (), int (image.size ()))));
+    m_screenshot_url.clear ();
+
+  }
 }
 
 void
@@ -419,6 +451,7 @@ SaltGrain::xml_elements ()
       tl::make_member (&SaltGrain::authored_time, &SaltGrain::set_authored_time, "authored-time", TimeConverter ()) +
       tl::make_member (&SaltGrain::installed_time, &SaltGrain::set_installed_time, "installed-time", TimeConverter ()) +
       tl::make_member (&SaltGrain::icon, &SaltGrain::set_icon, "icon", ImageConverter ()) +
+      tl::make_member (&SaltGrain::screenshot_url, &SaltGrain::set_screenshot_url, "screenshot-url") +
       tl::make_member (&SaltGrain::screenshot, &SaltGrain::set_screenshot, "screenshot", ImageConverter ()) +
       tl::make_element (&SaltGrain::begin_dependencies, &SaltGrain::end_dependencies, &SaltGrain::add_dependency, "depends",
         tl::make_member (&SaltGrainDependency::name, "name") +

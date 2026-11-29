@@ -427,11 +427,12 @@ TEST(1)
   EXPECT_EQ (v.is<long> (), false);
   EXPECT_EQ (v.is<unsigned long> (), false);
   EXPECT_EQ (v.is_char (), false);
-  EXPECT_EQ (v.is_long (), true);
+  EXPECT_EQ (v.is_long (), true);  //  yes, "short" counts as ulong.
   EXPECT_EQ (v.is_ulong (), false);
   EXPECT_EQ (v.is_longlong (), false);
   EXPECT_EQ (v.is_ulonglong (), false);
   EXPECT_EQ (v.is_double (), false);
+  EXPECT_EQ (v.type_code () == tl::Variant::t_short, true);
   EXPECT_EQ (v.to_string (), "2");
   EXPECT_EQ (v.to_parsable_string (), "#2");
   vv = v;
@@ -444,30 +445,30 @@ TEST(1)
   ex.expect_end ();
   EXPECT_EQ (vx == v, true);
   EXPECT_EQ (vx.is_ulong (), false);
-  EXPECT_EQ (vx.is<int32_t> (), true);
-  EXPECT_EQ (vx.is<uint32_t> (), false);
-  EXPECT_EQ (v.is<short> (), true);
-  EXPECT_EQ (*(int32_t *)vx.native_ptr(), 2);
+  EXPECT_EQ (vx.is_long (), true);
+  //  deserialization renders 32 bit values unless more are needed
+  if (sizeof (long) == 4) {
+    EXPECT_EQ (vx.type_code () == tl::Variant::t_long, true);
+    EXPECT_EQ (*(long *)vx.native_ptr(), 2);
+  } else {
+    EXPECT_EQ (vx.type_code () == tl::Variant::t_int, true);
+    EXPECT_EQ (*(int *)vx.native_ptr(), 2);
+  }
   EXPECT_EQ (*(short *)v.native_ptr(), 2);
+  EXPECT_EQ (v.is<short> (), true);
   v.morph<long>();
   EXPECT_EQ (vx == v, true);
-  EXPECT_EQ (vx.is<int32_t> (), true);
   EXPECT_EQ (v.is_long (), true);
-  EXPECT_EQ (*(int32_t *)vx.native_ptr(), 2);
   EXPECT_EQ (*(long *)v.native_ptr(), 2);
   v.morph<long long>();
   EXPECT_EQ (vx == v, true);
-  EXPECT_EQ (vx.is<int32_t> (), true);
   EXPECT_EQ (v.is_long (), false);
   EXPECT_EQ (v.is_longlong (), true);
-  EXPECT_EQ (*(int32_t *)vx.native_ptr(), 2);
   EXPECT_EQ (*(long long *)v.native_ptr(), 2);
   v.morph<unsigned long>();
   EXPECT_EQ (vx == v, true);
-  EXPECT_EQ (vx.is<int32_t> (), true);
   EXPECT_EQ (v.is_long (), false);
   EXPECT_EQ (v.is_ulong (), true);
-  EXPECT_EQ (*(int32_t *)vx.native_ptr(), 2);
   EXPECT_EQ (*(unsigned long *)v.native_ptr(), 2);
   }
 
@@ -484,7 +485,7 @@ TEST(1)
   EXPECT_EQ (v.is_id (), false);
   EXPECT_EQ (v.is_char (), false);
   EXPECT_EQ (v.is_long (), false);
-  EXPECT_EQ (v.is_ulong (), true);
+  EXPECT_EQ (v.is_ulong (), true);  //  yes, "unsigned short" counts as ulong.
   EXPECT_EQ (v.is_double (), false);
   EXPECT_EQ (v.is<short> (), false);
   EXPECT_EQ (v.is<unsigned short> (), true);
@@ -494,6 +495,7 @@ TEST(1)
   EXPECT_EQ (v.is<signed char> (), false);
   EXPECT_EQ (v.is<long> (), false);
   EXPECT_EQ (v.is<unsigned long> (), false);
+  EXPECT_EQ (v.type_code () == tl::Variant::t_ushort, true);
   EXPECT_EQ (v.to_string (), "2");
   EXPECT_EQ (v.to_parsable_string (), "#u2");
   vv = v;
@@ -505,16 +507,22 @@ TEST(1)
   ex.read (vx);
   ex.expect_end ();
   EXPECT_EQ (vx == v, true);
+  EXPECT_EQ (vx.is_long (), false);
   EXPECT_EQ (vx.is_ulong (), true);
+  //  deserialization renders 32 bit values unless more are needed
+  if (sizeof (unsigned long) == 4) {
+    EXPECT_EQ (vx.type_code () == tl::Variant::t_ulong, true);
+    EXPECT_EQ (*(unsigned long *)vx.native_ptr(), 2);
+  } else {
+    EXPECT_EQ (vx.type_code () == tl::Variant::t_uint, true);
+    EXPECT_EQ (*(unsigned int *)vx.native_ptr(), 2);
+  }
   EXPECT_EQ (v.is<unsigned short> (), true);
-  EXPECT_EQ (*(unsigned long *)vx.native_ptr(), (unsigned long) 2);
   EXPECT_EQ (*(unsigned short *)v.native_ptr(), 2);
   v.morph<unsigned long>();
   EXPECT_EQ (vx == v, true);
-  EXPECT_EQ (vx.is_ulong (), true);
   EXPECT_EQ (v.is_ulong (), true);
-  EXPECT_EQ (*(long *)vx.native_ptr(), 2);
-  EXPECT_EQ (*(long *)v.native_ptr(), 2);
+  EXPECT_EQ (*(unsigned long *)v.native_ptr(), 2);
   }
 
   {

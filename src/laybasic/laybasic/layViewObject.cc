@@ -24,6 +24,10 @@
 #  include <QMouseEvent>
 #  include <QWheelEvent>
 #  include <QKeyEvent>
+#  include <QFocusEvent>
+#  if QT_VERSION >= 0x050200
+#    include <QNativeGestureEvent>
+#  endif
 #  include <QMimeData>
 #  include <QApplication>
 #  include <QWidget>
@@ -62,12 +66,14 @@ qt_to_buttons (Qt::MouseButtons b, Qt::KeyboardModifiers m)
   // They can do a right click by doing a ctrl-leftclick.
   // BTW: On a MAC's keyboard, the cmd-key is received here as a ControlModifier
   // while the ctrl-key is received as a MetaModifier
-  return ((b & Qt::LeftButton) ? ((m & Qt::MetaModifier) ? RightButton : LeftButton) : 0) |
+  bool meta_as_right = ((b & Qt::LeftButton) != 0 && (m & Qt::MetaModifier) != 0);
+  return ((b & Qt::LeftButton) ? (meta_as_right ? RightButton : LeftButton) : 0) |
          ((b & Qt::MiddleButton) ? MidButton : 0) |
          ((b & Qt::RightButton) ? RightButton : 0) |
          ((m & Qt::ShiftModifier) != 0 ? ShiftButton : 0) |
          ((m & Qt::ControlModifier) != 0 ? ControlButton : 0) |
-         ((m & Qt::AltModifier) != 0 ? AltButton : 0);
+         ((m & Qt::AltModifier) != 0 ? AltButton : 0) |
+         ((! meta_as_right && (m & Qt::MetaModifier) != 0) ? MetaButton : 0);
 }
 #endif
 
@@ -252,8 +258,36 @@ public:
   void keyPressEvent (QKeyEvent *e)
   {
   BEGIN_PROTECTED
-    unsigned int buttons = qt_to_buttons (Qt::MouseButtons (), e->modifiers ());
-    mp_view->send_key_press_event ((unsigned int) e->key (), buttons);
+    if (e->key () == Qt::Key_Space && e->isAutoRepeat ()) {
+      e->accept ();
+    } else {
+      unsigned int buttons = qt_to_buttons (Qt::MouseButtons (), e->modifiers ());
+      mp_view->send_key_press_event ((unsigned int) e->key (), buttons);
+    }
+  END_PROTECTED
+  }
+
+  void keyReleaseEvent (QKeyEvent *e)
+  {
+  BEGIN_PROTECTED
+    if (e->key () == Qt::Key_Space && e->isAutoRepeat ()) {
+      e->accept ();
+    } else {
+      unsigned int buttons = qt_to_buttons (Qt::MouseButtons (), e->modifiers ());
+      if (mp_view->send_key_release_event ((unsigned int) e->key (), buttons)) {
+        e->accept ();
+      } else {
+        QWidget::keyReleaseEvent (e);
+      }
+    }
+  END_PROTECTED
+  }
+
+  void focusOutEvent (QFocusEvent *e)
+  {
+  BEGIN_PROTECTED
+    mp_view->send_focus_out_event ();
+    QWidget::focusOutEvent (e);
   END_PROTECTED
   }
 
@@ -282,6 +316,51 @@ public:
     END_PROTECTED
 
       return false;
+
+#if QT_VERSION >= 0x050200
+    } else if (e->type () == QEvent::NativeGesture) {
+
+    BEGIN_PROTECTED
+      QNativeGestureEvent *nge = static_cast<QNativeGestureEvent *> (e);
+      if (nge) {
+        lay::NativeGestureType gtype = lay::GestureBegin;
+        bool known = true;
+        switch (nge->gestureType ()) {
+        case Qt::BeginNativeGesture:
+          gtype = lay::GestureBegin;
+          break;
+        case Qt::EndNativeGesture:
+          gtype = lay::GestureEnd;
+          break;
+        case Qt::ZoomNativeGesture:
+          gtype = lay::GestureZoom;
+          break;
+        case Qt::SmartZoomNativeGesture:
+          gtype = lay::GestureSmartZoom;
+          break;
+        default:
+          known = false;
+          break;
+        }
+
+        if (known) {
+          db::DPoint p;
+#if QT_VERSION >= 0x060000
+          p = db::DPoint (nge->position ().x (), nge->position ().y ());
+#else
+          p = db::DPoint (nge->localPos ().x (), nge->localPos ().y ());
+#endif
+          unsigned int buttons = qt_to_buttons (Qt::MouseButtons (), nge->modifiers ());
+          if (mp_view->send_native_gesture_event (gtype, double (nge->value ()), p, buttons)) {
+            e->accept ();
+            return true;
+          }
+        }
+      }
+    END_PROTECTED
+
+      return QWidget::event (e);
+#endif
 
     } else {
       return QWidget::event (e);
@@ -456,19 +535,76 @@ public:
     BEGIN_PROTECTED
 
     db::DPoint p;
-#if QT_VERSION < 0x60000
-    int delta = e->delta ();
-    p = db::DPoint (e->pos ().x (), e->pos ().y ());
-    bool horizontal = (e->orientation () == Qt::Horizontal);
-#else
-    int delta = e->angleDelta ().y ();
-    p = db::DPoint (e->position ().x (), e->position ().y ());
+    int delta = 0;
     bool horizontal = false;
+#if QT_VERSION < 0x050000
+    delta = e->delta ();
+    p = db::DPoint (e->pos ().x (), e->pos ().y ());
+    horizontal = (e->orientation () == Qt::Horizontal);
+#elif QT_VERSION < 0x060000
+    QPoint ad = e->angleDelta ();
+    if (ad.y () != 0 || ad.x () == 0) {
+      delta = ad.y ();
+      horizontal = false;
+    } else {
+      delta = ad.x ();
+      horizontal = true;
+    }
+    p = db::DPoint (e->pos ().x (), e->pos ().y ());
+#else
+    QPoint ad = e->angleDelta ();
+    if (ad.y () != 0 || ad.x () == 0) {
+      delta = ad.y ();
+      horizontal = false;
+    } else {
+      delta = ad.x ();
+      horizontal = true;
+    }
+    p = db::DPoint (e->position ().x (), e->position ().y ());
 #endif
 
-    e->ignore ();
+    unsigned int buttons = qt_to_buttons (e->buttons (), e->modifiers ());
 
-    mp_view->send_wheel_event (delta, horizontal, p, qt_to_buttons (e->buttons (), e->modifiers ()));
+    bool handled = false;
+#if QT_VERSION >= 0x050200
+    QPoint pd = e->pixelDelta ();
+    lay::ScrollPhase phase = lay::ScrollPhaseNone;
+    switch (e->phase ()) {
+    case Qt::ScrollBegin:
+      phase = lay::ScrollPhaseBegin;
+      break;
+    case Qt::ScrollUpdate:
+      phase = lay::ScrollPhaseUpdate;
+      break;
+#  if QT_VERSION >= 0x050700
+    case Qt::ScrollMomentum:
+      phase = lay::ScrollPhaseMomentum;
+      break;
+#  endif
+    case Qt::ScrollEnd:
+      phase = lay::ScrollPhaseEnd;
+      break;
+    default:
+      phase = lay::ScrollPhaseNone;
+      break;
+    }
+
+    bool is_phase_boundary = (phase == lay::ScrollPhaseBegin || phase == lay::ScrollPhaseEnd);
+    if (! pd.isNull () || (is_phase_boundary && delta == 0)) {
+      if (mp_view->send_pixel_wheel_event (db::DPoint (pd.x (), pd.y ()), phase, p, buttons)) {
+        e->accept ();
+        handled = true;
+      }
+    }
+#endif
+
+    if (! handled) {
+      e->ignore ();
+
+      if (delta != 0) {
+        mp_view->send_wheel_event (delta, horizontal, p, buttons);
+      }
+    }
 
     END_PROTECTED
   }
@@ -700,6 +836,27 @@ ViewObjectUI::send_key_press_event (unsigned int key, unsigned int buttons)
   }
 
   return done;
+}
+
+bool
+ViewObjectUI::send_key_release_event (unsigned int key, unsigned int buttons)
+{
+  bool done = false;
+  if (mp_active_service) {
+    done = (mp_active_service->enabled () && mp_active_service->key_release_event (key, buttons));
+  }
+
+  if (! done) {
+    done = key_release_event (key, buttons);
+  }
+
+  return done;
+}
+
+void
+ViewObjectUI::send_focus_out_event ()
+{
+  focus_out_event ();
 }
 
 bool
@@ -1034,6 +1191,78 @@ ViewObjectUI::send_wheel_event (int delta, bool horizontal, const db::DPoint &pt
   }
 
   end_mouse_event ();
+}
+
+bool
+ViewObjectUI::send_pixel_wheel_event (const db::DPoint &pixel_delta, ScrollPhase phase, const db::DPoint &pt, unsigned int buttons)
+{
+  ensure_entered ();
+  begin_mouse_event ();
+
+  db::DPoint p = pixel_to_um (pt);
+
+  bool done = false;
+
+  auto grabbed = m_grabbed;
+  for (auto g = grabbed.begin (); !done && g != grabbed.end (); ++g) {
+    done = ((*g)->enabled () && (*g)->pixel_wheel_event (pixel_delta, phase, p, buttons, true));
+  }
+
+  if (! done && mp_active_service) {
+    done = (mp_active_service->enabled () && mp_active_service->pixel_wheel_event (pixel_delta, phase, p, buttons, true));
+  }
+
+  service_iterator svc = begin_services ();
+  while (svc != end_services () && !done) {
+    service_iterator next = svc;
+    ++next;
+    done = ((*svc)->enabled () && (*svc)->pixel_wheel_event (pixel_delta, phase, p, buttons, false));
+    svc = next;
+  }
+
+  if (! done) {
+    done = pixel_wheel_event (pixel_delta, phase, p, buttons);
+  }
+
+  end_mouse_event ();
+
+  return done;
+}
+
+bool
+ViewObjectUI::send_native_gesture_event (NativeGestureType type, double value, const db::DPoint &pt, unsigned int buttons)
+{
+  ensure_entered ();
+  begin_mouse_event ();
+
+  db::DPoint p = pixel_to_um (pt);
+
+  bool done = false;
+
+  auto grabbed = m_grabbed;
+  for (auto g = grabbed.begin (); !done && g != grabbed.end (); ++g) {
+    done = ((*g)->enabled () && (*g)->native_gesture_event (type, value, p, buttons, true));
+  }
+
+  if (! done && mp_active_service) {
+    done = (mp_active_service->enabled () && mp_active_service->native_gesture_event (type, value, p, buttons, true));
+  }
+
+  service_iterator svc = begin_services ();
+  while (svc != end_services () && !done) {
+    service_iterator next = svc;
+    ++next;
+    done = ((*svc)->enabled () && (*svc)->native_gesture_event (type, value, p, buttons, false));
+    svc = next;
+  }
+
+  if (! done) {
+    done = native_gesture_event (type, value, p, buttons);
+  }
+
+  end_mouse_event ();
+
+  return done;
 }
 
 

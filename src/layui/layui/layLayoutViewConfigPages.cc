@@ -584,12 +584,17 @@ LayoutViewConfigPage3b::setup (lay::Dispatcher *root)
 
   root->config_get (cfg_mouse_wheel_mode, flag);
   mp_ui->alt_mouse_wheel_mode_cbx->setChecked (flag);
+
+  bool trackpad_gestures = false;
+  root->config_get (cfg_mac_trackpad_gestures, trackpad_gestures);
+  mp_ui->mac_trackpad_gestures_cbx->setChecked (trackpad_gestures);
 }
 
 void 
 LayoutViewConfigPage3b::commit (lay::Dispatcher *root)
 {
   root->config_set (cfg_mouse_wheel_mode, mp_ui->alt_mouse_wheel_mode_cbx->isChecked () ? 1 : 0);
+  root->config_set (cfg_mac_trackpad_gestures, mp_ui->mac_trackpad_gestures_cbx->isChecked ());
 
   double pd = 0.0;
   try {

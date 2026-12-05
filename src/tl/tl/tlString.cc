@@ -304,6 +304,11 @@ std::string to_lower_case (const std::string &s)
 
 std::string to_local (const std::string &s)
 {
+#if defined(__APPLE__)
+  //  Darwin VFS (APFS/HFS+/FileProvider) POSIX paths are unconditionally UTF-8,
+  //  even when LC_CTYPE is "C"/US-ASCII (e.g., when launched from Finder without LANG).
+  return s;
+#else
   std::unique_ptr<char []> buffer (new char [MB_CUR_MAX]); //  MB_CUR_MAX isn't a constant
   std::string ls;
 
@@ -316,10 +321,15 @@ std::string to_local (const std::string &s)
   }
 
   return ls;
+#endif
 }
 
 std::string to_string_from_local (const char *cp)
 {
+#if defined(__APPLE__)
+  //  Darwin VFS POSIX paths are unconditionally UTF-8 regardless of LC_CTYPE.
+  return cp ? std::string (cp) : std::string ();
+#else
   mbstate_t state;
   memset ((void *) &state, 0, sizeof (mbstate_t));
 
@@ -340,6 +350,7 @@ std::string to_string_from_local (const char *cp)
   }
 
   return to_string (ws);
+#endif
 }
 
 // -------------------------------------------------------------------------

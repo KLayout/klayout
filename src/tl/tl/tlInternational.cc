@@ -81,7 +81,10 @@ void initialize_codecs ()
   //  determine encoder for system strings
 #ifdef _WIN32
   ms_system_codec = 0;
-#elif defined(Q_WS_MAC)
+#elif defined(__APPLE__) || defined(Q_OS_MAC)
+  //  macOS Finder launches apps without LANG/LC_CTYPE, leaving the C locale at "C"/US-ASCII,
+  //  while Darwin VFS/APFS/HFS+ paths are unconditionally UTF-8.
+  setlocale (LC_CTYPE, "UTF-8");
   ms_system_codec = QTextCodec::codecForName ("UTF-8");
 #else
   setlocale (LC_ALL, "");

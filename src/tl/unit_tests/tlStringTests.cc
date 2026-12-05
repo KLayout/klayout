@@ -606,6 +606,22 @@ TEST(15)
     throw;
   }
 
+#if defined(__APPLE__)
+  //  Simulate macOS Finder launch where LANG/LC_CTYPE are unset ("C"/US-ASCII locale):
+  //  Darwin VFS paths are always UTF-8 and must not lose non-ASCII characters.
+  setlocale (LC_ALL, "C");
+  try {
+    const std::string utf8_path = "path/\xe5\x85\x89\xe5\x88\xbb/H\xc3\xa4llo.gds";
+    EXPECT_EQ (tl::to_local (utf8_path), utf8_path);
+    EXPECT_EQ (tl::to_string_from_local (utf8_path.c_str ()), utf8_path);
+    EXPECT_EQ (tl::to_string_from_local (tl::to_local (utf8_path).c_str ()), utf8_path);
+    setlocale (LC_ALL, locale.c_str ());
+  } catch (...) {
+    setlocale (LC_ALL, locale.c_str ());
+    throw;
+  }
+#endif
+
   EXPECT_EQ (std::string ("\xc3\x84").size (), size_t (2));
   EXPECT_EQ (tl::to_string (std::wstring (L"Ä")), "\xc3\x84");
   EXPECT_EQ (tl::to_wstring (std::string ("\xc3\x84")).size (), size_t (1));

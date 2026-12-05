@@ -84,6 +84,27 @@ class DragDropDataBase;
 class ViewObjectQWidget;
 
 /**
+ *  @brief Native gesture types (Qt-independent abstraction for ViewService)
+ */
+enum NativeGestureType {
+  GestureBegin = 0,
+  GestureEnd = 1,
+  GestureZoom = 2,
+  GestureSmartZoom = 3
+};
+
+/**
+ *  @brief Scroll phase for high-precision wheel / touch-surface events
+ */
+enum ScrollPhase {
+  ScrollPhaseNone = 0,
+  ScrollPhaseBegin = 1,
+  ScrollPhaseUpdate = 2,
+  ScrollPhaseMomentum = 3,
+  ScrollPhaseEnd = 4
+};
+
+/**
  *  @brief A view service 
  *
  *  A view service is providing editing or informational services
@@ -124,6 +145,14 @@ public:
    *  if the event is taken. Otherwise the event will be passed further.
    */
   virtual bool key_event (unsigned int /*key*/, unsigned int /*buttons*/) { return false; }
+
+  /**
+   *  @brief Key release event handler
+   *
+   *  This method will be called by the ViewObjectWidget object to
+   *  dispatch key release events.
+   */
+  virtual bool key_release_event (unsigned int /*key*/, unsigned int /*buttons*/) { return false; }
 
   /**
    *  @brief Handler for the shortcut override event
@@ -248,6 +277,30 @@ public:
    *  @param p The position where the mouse currently is at (in micron units)
    */
   virtual bool wheel_event (int /*delta*/, bool /*horizontal*/, const db::DPoint & /*p*/, unsigned int /*buttons*/, bool /*prio*/) { return false; }
+
+  /**
+   *  @brief High-precision pixel wheel event handler (Trackpad / Magic Mouse)
+   *
+   *  @param pixel_delta Scroll delta in logical widget points
+   *  @param phase Current gesture scroll phase (Begin, Update, Momentum, End, None)
+   *  @param p Cursor position in micron units
+   *  @param buttons ORed ButtonState combination
+   *  @param prio Priority dispatch flag
+   *  @return True if handled; false falls back to legacy wheel_event
+   */
+  virtual bool pixel_wheel_event (const db::DPoint & /*pixel_delta*/, ScrollPhase /*phase*/, const db::DPoint & /*p*/, unsigned int /*buttons*/, bool /*prio*/) { return false; }
+
+  /**
+   *  @brief Native gesture event handler (pinch-to-zoom, smart zoom)
+   *
+   *  @param type Native gesture type
+   *  @param value Gesture value (e.g., incremental magnification delta for GestureZoom)
+   *  @param p Cursor position in micron units
+   *  @param buttons ORed ButtonState combination
+   *  @param prio Priority dispatch flag
+   *  @return True if handled
+   */
+  virtual bool native_gesture_event (NativeGestureType /*type*/, double /*value*/, const db::DPoint & /*p*/, unsigned int /*buttons*/, bool /*prio*/) { return false; }
 
   /**
    *  @brief Set the mouse cursor
@@ -562,7 +615,8 @@ enum ButtonState {
   ShiftButton     = 0x01,
   ControlButton   = 0x02,
   AltButton       = 0x04,
-  ModifierMask    = 0x07,  //  all keyboard modifiers
+  MetaButton      = 0x40,
+  ModifierMask    = 0x47,  //  all keyboard modifiers
   LeftButton      = 0x08,
   MidButton       = 0x10,
   RightButton     = 0x20,
@@ -589,7 +643,8 @@ enum KeyCodes {
   KeyLeft      = int(Qt::Key_Left),
   KeyRight     = int(Qt::Key_Right),
   KeyPageUp    = int(Qt::Key_PageUp),
-  KeyPageDown  = int(Qt::Key_PageDown)
+  KeyPageDown  = int(Qt::Key_PageDown),
+  KeySpace     = int(Qt::Key_Space)
 #else
   KeyEscape    = 0x01000000,
   KeyTab       = 0x01000001,
@@ -606,7 +661,8 @@ enum KeyCodes {
   KeyRight     = 0x01000014,
   KeyDown      = 0x01000015,
   KeyPageUp    = 0x01000016,
-  KeyPageDown  = 0x01000017
+  KeyPageDown  = 0x01000017,
+  KeySpace     = 0x20
 #endif
 };
 
@@ -853,6 +909,16 @@ public:
   virtual void key_event (unsigned int /*key*/, unsigned int /*buttons*/) { }
 
   /**
+   *  @brief Remaining key release event handler
+   */
+  virtual bool key_release_event (unsigned int /*key*/, unsigned int /*buttons*/) { return false; }
+
+  /**
+   *  @brief Focus out event handler
+   */
+  virtual void focus_out_event () { }
+
+  /**
    *  @brief Handler for remaining shortcut override events
    *
    *  This event handler is called if no ViewObject requested handling
@@ -934,6 +1000,16 @@ public:
    *  of this event.
    */
   virtual void wheel_event (int /*delta*/, bool /*horizontal*/, const db::DPoint & /*p*/, unsigned int /*buttons*/) { }
+
+  /**
+   *  @brief Remaining high-precision pixel wheel event handler
+   */
+  virtual bool pixel_wheel_event (const db::DPoint & /*pixel_delta*/, ScrollPhase /*phase*/, const db::DPoint & /*p*/, unsigned int /*buttons*/) { return false; }
+
+  /**
+   *  @brief Remaining native gesture event handler
+   */
+  virtual bool native_gesture_event (NativeGestureType /*type*/, double /*value*/, const db::DPoint & /*p*/, unsigned int /*buttons*/) { return false; }
 
   /**
    *  @brief Get the transformation for mouse events
@@ -1045,6 +1121,16 @@ public:
   bool send_key_press_event(unsigned int key, unsigned int buttons);
 
   /**
+   *  @brief External entry point for key release event generation
+   */
+  bool send_key_release_event (unsigned int key, unsigned int buttons);
+
+  /**
+   *  @brief External entry point for focus out event notification
+   */
+  void send_focus_out_event ();
+
+  /**
    *  @brief External entry point for ShortcutOverride event handling
    *
    *  Editables may return true to indicate that they want to consume the given key
@@ -1086,6 +1172,16 @@ public:
    *  @brief External entry point for mouse wheel event generation
    */
   void send_wheel_event (int delta, bool horizontal, const db::DPoint &pt, unsigned int buttons);
+
+  /**
+   *  @brief External entry point for high-precision pixel wheel event generation
+   */
+  bool send_pixel_wheel_event (const db::DPoint &pixel_delta, ScrollPhase phase, const db::DPoint &pt, unsigned int buttons);
+
+  /**
+   *  @brief External entry point for native gesture event generation
+   */
+  bool send_native_gesture_event (NativeGestureType type, double value, const db::DPoint &pt, unsigned int buttons);
 
   /**
    *  @brief Resizes the widget

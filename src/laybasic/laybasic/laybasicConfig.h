@@ -115,6 +115,7 @@ static const std::string cfg_initial_hier_depth ("initial-hier-depth");
 static const std::string cfg_clear_ruler_new_cell ("clear-ruler-new-cell");
 static const std::string cfg_fit_new_cell ("fit-new-cell");
 static const std::string cfg_mouse_wheel_mode ("mouse-wheel-mode");
+static const std::string cfg_mac_trackpad_gestures ("mac-trackpad-gestures");
 static const std::string cfg_color_palette ("color-palette");
 static const std::string cfg_stipple_palette ("stipple-palette");
 static const std::string cfg_line_style_palette ("line-style-palette");

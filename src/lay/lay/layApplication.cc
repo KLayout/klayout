@@ -1642,16 +1642,18 @@ GuiApplication::event (QEvent *event)
   // This particular implementation always creates a new window.
   //
   // This was implemented with the inspiration of http://doc.qt.io/qt-5/qfileopenevent.html
-  if (event->type() == QEvent::FileOpen) {
-      QFileOpenEvent *openEvent = static_cast<QFileOpenEvent *>(event);
-      if (mp_mw)
-      {
-        const std::string tech = mp_mw->initial_technology();
-        const std::string file = tl::to_string (openEvent->file());
-        const int mode = 1; // open in new window
-        mp_mw->load_layout (file, tech, mode);
-        mp_mw->add_mru (file, tech);
-      }
+  if (event->type () == QEvent::FileOpen) {
+    QFileOpenEvent *openEvent = static_cast<QFileOpenEvent *> (event);
+    if (mp_mw) {
+      BEGIN_PROTECTED
+      const std::string tech = mp_mw->initial_technology ();
+      const std::string file = tl::to_string (openEvent->file ());
+      const int mode = 1; // open in new window
+      mp_mw->load_layout (file, tech, mode);
+      mp_mw->add_mru (file, tech);
+      END_PROTECTED
+    }
+    return true;
   }
 #endif
 

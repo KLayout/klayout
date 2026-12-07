@@ -3460,25 +3460,25 @@ Class<db::Region> decl_Region (decl_dbShapeCollection, "db", "Region",
   ) +
   method_ext ("process", &process_pp, gsi::arg ("process"),
     "@brief Applies a generic polygon processor in place (replacing the polygons from the Region)\n"
-    "See \\PolygonProcessor for a description of this feature.\n"
+    "See \\PolygonOperator for a description of this feature.\n"
     "\n"
     "This method has been introduced in version 0.29.\n"
   ) +
   method_ext ("processed", &processed_pp, gsi::arg ("processed"),
     "@brief Applies a generic polygon processor and returns a processed copy\n"
-    "See \\PolygonProcessor for a description of this feature.\n"
+    "See \\PolygonOperator for a description of this feature.\n"
     "\n"
     "This method has been introduced in version 0.29.\n"
   ) +
   method_ext ("processed", &processed_pep, gsi::arg ("processed"),
     "@brief Applies a generic polygon-to-edge-pair processor and returns an edge pair collection with the results\n"
-    "See \\PolygonToEdgePairProcessor for a description of this feature.\n"
+    "See \\PolygonToEdgePairOperator for a description of this feature.\n"
     "\n"
     "This method has been introduced in version 0.29.\n"
   ) +
   method_ext ("processed", &processed_pe, gsi::arg ("processed"),
     "@brief Applies a generic polygon-to-edge processor and returns an edge collection with the results\n"
-    "See \\PolygonToEdgeProcessor for a description of this feature.\n"
+    "See \\PolygonToEdgeOperator for a description of this feature.\n"
     "\n"
     "This method has been introduced in version 0.29.\n"
   ) +
@@ -4458,7 +4458,7 @@ Class<db::Region> decl_Region (decl_dbShapeCollection, "db", "Region",
   "domains, scale the regions accordingly, i.e. by using the \\transformed method.\n"
   "\n\n"
   "Regions provide convenient operators for the boolean operations. Hence it is often no longer required "
-  "to work with the \\EdgeProcessor class. For example:\n"
+  "to work with the \\EdgeOperator class. For example:\n"
   "\n"
   "@code\n"
   "r1 = RBA::Region::new(RBA::Box::new(0, 0, 100, 100))\n"

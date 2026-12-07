@@ -1341,25 +1341,25 @@ Class<db::EdgePairs> decl_EdgePairs (decl_dbShapeCollection, "db", "EdgePairs",
   ) +
   method_ext ("process", &process_epep, gsi::arg ("process"),
     "@brief Applies a generic edge pair processor in place (replacing the edge pairs from the EdgePairs collection)\n"
-    "See \\EdgePairProcessor for a description of this feature.\n"
+    "See \\EdgePairOperator for a description of this feature.\n"
     "\n"
     "This method has been introduced in version 0.29.\n"
   ) +
   method_ext ("processed", &processed_epep, gsi::arg ("processed"),
     "@brief Applies a generic edge pair processor and returns a processed copy\n"
-    "See \\EdgePairProcessor for a description of this feature.\n"
+    "See \\EdgePairOperator for a description of this feature.\n"
     "\n"
     "This method has been introduced in version 0.29.\n"
   ) +
   method_ext ("processed", &processed_epe, gsi::arg ("processed"),
     "@brief Applies a generic edge-pair-to-edge processor and returns an edge collection with the results\n"
-    "See \\EdgePairToEdgeProcessor for a description of this feature.\n"
+    "See \\EdgePairToEdgeOperator for a description of this feature.\n"
     "\n"
     "This method has been introduced in version 0.29.\n"
   ) +
   method_ext ("processed", &processed_epp, gsi::arg ("processed"),
     "@brief Applies a generic edge-pair-to-polygon processor and returns an Region with the results\n"
-    "See \\EdgePairToPolygonProcessor for a description of this feature.\n"
+    "See \\EdgePairToPolygonOperator for a description of this feature.\n"
     "\n"
     "This method has been introduced in version 0.29.\n"
   ) +

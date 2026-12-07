@@ -1282,25 +1282,25 @@ Class<db::Edges> decl_Edges (decl_dbShapeCollection, "db", "Edges",
   ) +
   method_ext ("process", &process_ee, gsi::arg ("process"),
     "@brief Applies a generic edge processor in place (replacing the edges from the Edges collection)\n"
-    "See \\EdgeProcessor for a description of this feature.\n"
+    "See \\EdgeOperator for a description of this feature.\n"
     "\n"
     "This method has been introduced in version 0.29.\n"
   ) +
   method_ext ("processed", &processed_ee, gsi::arg ("processed"),
     "@brief Applies a generic edge processor and returns a processed copy\n"
-    "See \\EdgeProcessor for a description of this feature.\n"
+    "See \\EdgeOperator for a description of this feature.\n"
     "\n"
     "This method has been introduced in version 0.29.\n"
   ) +
   method_ext ("processed", &processed_eep, gsi::arg ("processed"),
     "@brief Applies a generic edge-to-edge-pair processor and returns an edge pair collection with the results\n"
-    "See \\EdgeToEdgePairProcessor for a description of this feature.\n"
+    "See \\EdgeToEdgePairOperator for a description of this feature.\n"
     "\n"
     "This method has been introduced in version 0.29.\n"
   ) +
   method_ext ("processed", &processed_ep, gsi::arg ("processed"),
     "@brief Applies a generic edge-to-polygon processor and returns an edge collection with the results\n"
-    "See \\EdgeToPolygonProcessor for a description of this feature.\n"
+    "See \\EdgeToPolygonOperator for a description of this feature.\n"
     "\n"
     "This method has been introduced in version 0.29.\n"
   ) +

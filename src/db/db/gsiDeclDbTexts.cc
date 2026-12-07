@@ -838,19 +838,19 @@ Class<db::Texts> decl_Texts (decl_dbShapeCollection, "db", "Texts",
   ) +
   method_ext ("process", &process_tt, gsi::arg ("process"),
     "@brief Applies a generic text processor in place (replacing the texts from the text collection)\n"
-    "See \\TextProcessor for a description of this feature.\n"
+    "See \\TextOperator for a description of this feature.\n"
     "\n"
     "This method has been introduced in version 0.29.\n"
   ) +
   method_ext ("processed", &processed_tt, gsi::arg ("processed"),
     "@brief Applies a generic text processor and returns a processed copy\n"
-    "See \\TextProcessor for a description of this feature.\n"
+    "See \\TextOperator for a description of this feature.\n"
     "\n"
     "This method has been introduced in version 0.29.\n"
   ) +
   method_ext ("processed", &processed_tp, gsi::arg ("processed"),
     "@brief Applies a generic text-to-polygon processor and returns a region with the results\n"
-    "See \\TextToPolygonProcessor for a description of this feature.\n"
+    "See \\TextToPolygonOperator for a description of this feature.\n"
     "\n"
     "This method has been introduced in version 0.29.\n"
   ) +

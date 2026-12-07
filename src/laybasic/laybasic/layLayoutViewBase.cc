@@ -1906,11 +1906,9 @@ LayoutViewBase::merge_dither_pattern (lay::LayerPropertiesList &props)
     }
 
     //  install the new custom pattern table
-    if (mp_canvas->dither_pattern () != dp) {
-      mp_canvas->set_dither_pattern (dp);
-      for (unsigned int i = 0; i < layer_lists (); ++i) {
-        m_layer_properties_lists [i]->set_dither_pattern (dp);
-      }
+    mp_canvas->set_dither_pattern (dp);
+    for (unsigned int i = 0; i < layer_lists (); ++i) {
+      m_layer_properties_lists [i]->set_dither_pattern (dp);
     }
   }
 
@@ -1930,11 +1928,9 @@ LayoutViewBase::merge_dither_pattern (lay::LayerPropertiesList &props)
     }
 
     //  install the new custom pattern table
-    if (mp_canvas->line_styles () != ls) {
-      mp_canvas->set_line_styles (ls);
-      for (unsigned int i = 0; i < layer_lists (); ++i) {
-        m_layer_properties_lists [i]->set_line_styles (ls);
-      }
+    mp_canvas->set_line_styles (ls);
+    for (unsigned int i = 0; i < layer_lists (); ++i) {
+      m_layer_properties_lists [i]->set_line_styles (ls);
     }
   }
 }

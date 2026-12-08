@@ -81,7 +81,8 @@ void initialize_codecs ()
   //  determine encoder for system strings
 #ifdef _WIN32
   ms_system_codec = 0;
-#elif defined(Q_WS_MAC)
+#elif defined(__APPLE__)
+  setlocale (LC_CTYPE, "UTF-8");
   ms_system_codec = QTextCodec::codecForName ("UTF-8");
 #else
   setlocale (LC_ALL, "");

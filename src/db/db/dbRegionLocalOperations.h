@@ -116,6 +116,7 @@ struct DB_PUBLIC RegionCheckOptions
   : public EdgesCheckOptions
 {
   typedef db::coord_traits<db::Coord>::distance_type distance_type;
+  typedef db::EdgesCheckOptions::projection_type projection_type;
 
   /**
    *  @brief Constructor
@@ -123,8 +124,8 @@ struct DB_PUBLIC RegionCheckOptions
   RegionCheckOptions (bool _whole_edges = false,
                       metrics_type _metrics = db::Euclidian,
                       double _ignore_angle = 90,
-                      distance_type _min_projection = 0,
-                      distance_type _max_projection = std::numeric_limits<distance_type>::max (),
+                      projection_type _min_projection = std::numeric_limits<projection_type>::min (),
+                      projection_type _max_projection = std::numeric_limits<projection_type>::max (),
                       bool _shielded = true,
                       OppositeFilter _opposite_filter = NoOppositeFilter,
                       RectFilter _rect_filter = NoRectFilter,

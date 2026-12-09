@@ -399,8 +399,8 @@ static db::CompoundRegionOperationNode *new_check_node (db::CompoundRegionOperat
   options.whole_edges = whole_edges;
   options.metrics = metrics;
   options.ignore_angle = ignore_angle.is_nil () ? 90 : ignore_angle.to_double ();
-  options.min_projection = min_projection.is_nil () ? db::Region::distance_type (0) : min_projection.to<db::Region::distance_type> ();
-  options.max_projection = max_projection.is_nil () ? std::numeric_limits<db::Region::distance_type>::max () : max_projection.to<db::Region::distance_type> ();
+  options.min_projection = min_projection.is_nil () ? std::numeric_limits<db::RegionCheckOptions::projection_type>::min () : min_projection.to<db::RegionCheckOptions::projection_type> ();
+  options.max_projection = max_projection.is_nil () ? std::numeric_limits<db::RegionCheckOptions::projection_type>::max () : max_projection.to<db::RegionCheckOptions::projection_type> ();
   options.shielded = shielded;
   options.opposite_filter = opposite_filter;
   options.rect_filter = rect_filter;
@@ -415,8 +415,8 @@ static db::CompoundRegionOperationNode *new_width_check (db::Coord d, bool whole
   db::RegionCheckOptions options (whole_edges,
                                   metrics,
                                   ignore_angle.is_nil () ? 90 : ignore_angle.to_double (),
-                                  min_projection.is_nil () ? db::Region::distance_type (0) : min_projection.to<db::Region::distance_type> (),
-                                  max_projection.is_nil () ? std::numeric_limits<db::Region::distance_type>::max () : max_projection.to<db::Region::distance_type> (),
+                                  min_projection.is_nil () ? std::numeric_limits<db::RegionCheckOptions::projection_type>::min () : min_projection.to<db::RegionCheckOptions::projection_type> (),
+                                  max_projection.is_nil () ? std::numeric_limits<db::RegionCheckOptions::projection_type>::max () : max_projection.to<db::RegionCheckOptions::projection_type> (),
                                   shielded);
   options.negative = negative;
   options.zd_mode = zd_mode;

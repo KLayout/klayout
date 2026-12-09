@@ -174,8 +174,7 @@ struct DB_PUBLIC RegionCheckOptions
     return negative
              || rect_filter != NoRectFilter
              || opposite_filter != NoOppositeFilter
-             || max_projection != std::numeric_limits<distance_type>::max ()
-             || min_projection != 0
+             || has_projection_limit ()
              || whole_edges;
   }
 };

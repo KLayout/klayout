@@ -56,7 +56,7 @@ public:
    */
   UniqueId ();
 
-  UniqueId (const UniqueId &) { }
+  UniqueId (const UniqueId &);
   UniqueId &operator= (const UniqueId &) { return *this; }
 
 private:

@@ -302,6 +302,169 @@ static std::string bu2string (const db::Netlist *nl)
   return res;
 }
 
+//  Functions for checking the netlist integrity
+
+static bool is_valid_device_class (const db::Netlist *netlist, const db::DeviceClass *dcls)
+{
+  for (auto dc = netlist->begin_device_classes (); dc != netlist->begin_device_classes (); ++dc) {
+    if (dc.operator-> () == dcls) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static bool is_valid_device_abstract (const db::Netlist *netlist, const db::DeviceAbstract *dabstract)
+{
+  for (auto dm = netlist->begin_device_abstracts (); dm != netlist->end_device_abstracts (); ++dm) {
+    if (dm.operator-> () == dabstract) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static bool is_valid_circuit (const db::Netlist *netlist, const db::Circuit *circuit)
+{
+  for (auto c = netlist->begin_circuits (); c != netlist->end_circuits (); ++c) {
+    if (c.operator-> () == circuit) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static bool is_valid_net (const db::Circuit *circuit, const db::Net *net)
+{
+  if (! net) {
+    return true;
+  }
+  for (auto n = circuit->begin_nets (); n != circuit->begin_nets (); ++n) {
+    if (n.operator-> () == net) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static bool is_valid_subcircuit (const db::Circuit *circuit, const db::SubCircuit *sc)
+{
+  for (auto s = circuit->begin_subcircuits (); s != circuit->end_subcircuits (); ++s) {
+    if (s.operator-> () == sc) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static bool is_valid_device (const db::Circuit *circuit, const db::Device *dev)
+{
+  for (auto d = circuit->begin_devices (); d != circuit->end_devices (); ++d) {
+    if (d.operator-> () == dev) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static void check_net (const db::Net *net)
+{
+  const db::Circuit *circuit = net->circuit ();
+
+  for (auto sc = net->begin_subcircuit_pins (); sc != net->end_subcircuit_pins (); ++sc) {
+    const db::NetSubcircuitPinRef *pin_ref = sc.operator-> ();
+    is_valid_subcircuit (circuit, pin_ref->subcircuit ());
+  }
+
+  for (auto d = net->begin_terminals (); d != net->end_terminals (); ++d) {
+    const db::NetTerminalRef *term_ref = d.operator-> ();
+    is_valid_device (circuit, term_ref->device ());
+  }
+}
+
+static void check_subcircuit (const db::SubCircuit *subcircuit)
+{
+  const db::Circuit *circuit = subcircuit->circuit ();
+  const db::Circuit *circuit_ref = subcircuit->circuit_ref ();
+  const db::Netlist *nl = circuit->netlist ();
+
+  is_valid_circuit (nl, circuit_ref);
+
+  for (auto pin = circuit_ref->begin_pins (); pin != circuit_ref->end_pins (); ++pin) {
+    is_valid_net (circuit, subcircuit->net_for_pin (pin->id ()));
+  }
+}
+
+static void check_device (const db::Device *device)
+{
+  const db::Circuit *circuit = device->circuit ();
+  const db::Netlist *nl = circuit->netlist ();
+  const db::DeviceClass *dcls = device->device_class ();
+
+  is_valid_device_abstract (nl, device->device_abstract ());
+  is_valid_device_class (nl, dcls);
+
+  auto td = dcls->terminal_definitions ();
+  for (auto t = td.begin (); t != td.end (); ++t) {
+    is_valid_net (circuit, device->net_for_terminal (t->id ()));
+  }
+}
+
+static void check_circuit (const db::Circuit *circuit)
+{
+  const db::Netlist *nl = circuit->netlist ();
+
+  for (auto d = circuit->begin_devices (); d != circuit->end_devices (); ++d) {
+    const db::Device *dev = d.operator-> ();
+    tl_assert (dev->circuit () == circuit);
+    tl_assert (is_valid_device_class (nl, dev->device_class ()));
+    tl_assert (is_valid_device_abstract (nl, dev->device_abstract ()));
+  }
+
+  for (auto n = circuit->begin_nets (); n != circuit->begin_nets (); ++n) {
+    const db::Net *net = n.operator-> ();
+    tl_assert (net->circuit () == circuit);
+    check_net (net);
+  }
+
+  for (auto d = circuit->begin_devices (); d != circuit->end_devices (); ++d) {
+    const db::Device *device = d.operator-> ();
+    check_device (device);
+  }
+
+  std::set<const db::Circuit *> children_from_subcircuits;
+
+  for (auto s = circuit->begin_subcircuits (); s != circuit->end_subcircuits (); ++s) {
+    tl_assert (s->circuit () == circuit);
+    children_from_subcircuits.insert (s->circuit_ref ());
+    check_subcircuit (s.operator-> ());
+  }
+
+  std::set<const db::Circuit *> children;
+  for (auto cc = circuit->begin_children (); cc != circuit->end_children (); ++cc) {
+    children.insert (cc.operator-> ());
+  }
+
+  tl_assert (children == children_from_subcircuits);
+}
+
+static void check (db::Netlist *netlist)
+{
+  for (auto dc = netlist->begin_device_classes (); dc != netlist->begin_device_classes (); ++dc) {
+    tl_assert (dc->netlist () == netlist);
+  }
+
+  for (auto dm = netlist->begin_device_abstracts (); dm != netlist->end_device_abstracts (); ++dm) {
+    tl_assert (dm->netlist () == netlist);
+    tl_assert (is_valid_device_class (netlist, dm->device_class ()));
+  }
+
+  for (auto c = netlist->begin_circuits (); c != netlist->end_circuits (); ++c) {
+    tl_assert (c->netlist () == netlist);
+    check_circuit (c.operator-> ());
+  }
+}
+
 // ----------------------------------------------------------------------------------------
 
 TEST(0_DeviceClassTemplates)
@@ -755,16 +918,7 @@ TEST(4_NetlistSubcircuits)
   );
 
   //  check netlist
-  for (db::Netlist::circuit_iterator c = nl->begin_circuits (); c != nl->end_circuits (); ++c) {
-    for (db::Circuit::net_iterator n = c->begin_nets (); n != c->end_nets (); ++n) {
-      for (db::Net::terminal_iterator i = n->begin_terminals (); i != n->end_terminals (); ++i) {
-        EXPECT_EQ (i->net (), n.operator-> ());
-      }
-      for (db::Net::pin_iterator i = n->begin_pins (); i != n->end_pins (); ++i) {
-        EXPECT_EQ (i->net (), n.operator-> ());
-      }
-    }
-  }
+  check (nl.get ());
 
   db::Netlist nl2 = *nl;
   nl.reset (0);
@@ -790,16 +944,7 @@ TEST(4_NetlistSubcircuits)
   );
 
   //  check netlist
-  for (db::Netlist::circuit_iterator c = nl2.begin_circuits (); c != nl2.end_circuits (); ++c) {
-    for (db::Circuit::net_iterator n = c->begin_nets (); n != c->end_nets (); ++n) {
-      for (db::Net::terminal_iterator i = n->begin_terminals (); i != n->end_terminals (); ++i) {
-        EXPECT_EQ (i->net (), n.operator-> ());
-      }
-      for (db::Net::pin_iterator i = n->begin_pins (); i != n->end_pins (); ++i) {
-        EXPECT_EQ (i->net (), n.operator-> ());
-      }
-    }
-  }
+  check (&nl2);
 }
 
 TEST(5_SubCircuit)

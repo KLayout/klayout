@@ -82,6 +82,9 @@ Netlist &Netlist::operator= (const Netlist &other)
     std::map<const DeviceAbstract *, DeviceAbstract *> dmt;
     for (const_abstract_model_iterator dm = other.begin_device_abstracts (); dm != other.end_device_abstracts (); ++dm) {
       DeviceAbstract *dm_new = new DeviceAbstract (*dm);
+      auto idc = dct.find (dm->device_class ());
+      tl_assert (idc != dct.end ());
+      dm_new->set_device_class (idc->second);
       dmt [dm.operator-> ()] = dm_new;
       m_device_abstracts.push_back (dm_new);
     }

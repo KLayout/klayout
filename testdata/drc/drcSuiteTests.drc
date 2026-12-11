@@ -424,9 +424,9 @@ def run_testsuite(dm, ic, tiled = false, hier = false)
   a.enclosing(b, 0.5, euclidian, projection_limits(0.4, nil)).polygons.output(lb + 5, dm)
   a.enclosing(b, 0.5, euclidian, projection_limits(nil, 0.4)).polygons.output(lb + 6, dm)
   if has_float_range
-    a.enclosing(b, 0.5, euclidian, projection_limits(0..0.4)).polygons.output(lb + 7, dm)
+    a.enclosing(b, 0.5, euclidian, projection_limits(-1000.0..0.4)).polygons.output(lb + 7, dm)
   else
-    a.enclosing(b, 0.5, euclidian, projection_limits(0, 0.4)).polygons.output(lb + 7, dm)
+    a.enclosing(b, 0.5, euclidian, projection_limits(-1000.0, 0.4)).polygons.output(lb + 7, dm)
   end
 
   b.enclosed(a, 0.5, euclidian, projection_limits(nil, 0.4)).polygons.output(lb + 8, dm)
@@ -445,9 +445,9 @@ def run_testsuite(dm, ic, tiled = false, hier = false)
   ae.enclosing(be, 0.5, euclidian, projection_limits(0.4, nil)).polygons.output(lb + 5, dm)
   ae.enclosing(be, 0.5, euclidian, projection_limits(nil, 0.4)).polygons.output(lb + 6, dm)
   if has_float_range
-    ae.enclosing(be, 0.5, euclidian, projection_limits(0..0.4)).polygons.output(lb + 7, dm)
+    ae.enclosing(be, 0.5, euclidian, projection_limits(-1000.0..0.4)).polygons.output(lb + 7, dm)
   else
-    ae.enclosing(be, 0.5, euclidian, projection_limits(0, 0.4)).polygons.output(lb + 7, dm)
+    ae.enclosing(be, 0.5, euclidian, projection_limits(-1000.0, 0.4)).polygons.output(lb + 7, dm)
   end
   
   be.enclosed(ae, 0.5, euclidian, whole_edges).polygons.output(lb + 8, dm)
@@ -477,9 +477,9 @@ def run_testsuite(dm, ic, tiled = false, hier = false)
   b.notch(0.4, euclidian, projection_limits(0.4, nil)).polygons.output(lb + 5, dm)
   b.notch(0.4, euclidian, projection_limits(nil, 0.4)).polygons.output(lb + 6, dm)
   if has_float_range
-    b.notch(0.4, euclidian, projection_limits(0..0.4)).polygons.output(lb + 7, dm)
+    b.notch(0.4, euclidian, projection_limits(-1000.0..0.4)).polygons.output(lb + 7, dm)
   else
-    b.notch(0.4, euclidian, projection_limits(0, 0.4)).polygons.output(lb + 7, dm)
+    b.notch(0.4, euclidian, projection_limits(-1000.0, 0.4)).polygons.output(lb + 7, dm)
   end
   
   lb += 10 #250
@@ -493,9 +493,9 @@ def run_testsuite(dm, ic, tiled = false, hier = false)
   a.overlap(b, 0.5, euclidian, projection_limits(0.4, nil)).polygons.output(lb + 5, dm)
   a.overlap(b, 0.5, euclidian, projection_limits(nil, 0.4)).polygons.output(lb + 6, dm)
   if has_float_range
-    a.overlap(b, 0.5, euclidian, projection_limits(0..0.4)).polygons.output(lb + 7, dm)
+    a.overlap(b, 0.5, euclidian, projection_limits(-1000.0..0.4)).polygons.output(lb + 7, dm)
   else
-    a.overlap(b, 0.5, euclidian, projection_limits(0, 0.4)).polygons.output(lb + 7, dm)
+    a.overlap(b, 0.5, euclidian, projection_limits(-1000.0, 0.4)).polygons.output(lb + 7, dm)
   end
   
   lb += 10 #260
@@ -511,9 +511,9 @@ def run_testsuite(dm, ic, tiled = false, hier = false)
   ae.overlap(be, 0.5, euclidian, projection_limits(0.4, nil)).polygons.output(lb + 5, dm)
   ae.overlap(be, 0.5, euclidian, projection_limits(nil, 0.4)).polygons.output(lb + 6, dm)
   if has_float_range
-    ae.overlap(be, 0.5, euclidian, projection_limits(0..0.4)).polygons.output(lb + 7, dm)
+    ae.overlap(be, 0.5, euclidian, projection_limits(-1000.0..0.4)).polygons.output(lb + 7, dm)
   else
-    ae.overlap(be, 0.5, euclidian, projection_limits(0, 0.4)).polygons.output(lb + 7, dm)
+    ae.overlap(be, 0.5, euclidian, projection_limits(-1000.0, 0.4)).polygons.output(lb + 7, dm)
   end
   
   lb += 10 #270
@@ -528,9 +528,9 @@ def run_testsuite(dm, ic, tiled = false, hier = false)
   a.separation(b, 0.4, euclidian, projection_limits(0.4, nil)).polygons.output(lb + 5, dm)
   a.separation(b, 0.4, euclidian, projection_limits(nil, 0.4)).polygons.output(lb + 6, dm)
   if has_float_range
-    a.separation(b, 0.4, euclidian, projection_limits(0..0.4)).polygons.output(lb + 7, dm)
+    a.separation(b, 0.4, euclidian, projection_limits(-1000.0..0.4)).polygons.output(lb + 7, dm)
   else
-    a.separation(b, 0.4, euclidian, projection_limits(0, 0.4)).polygons.output(lb + 7, dm)
+    a.separation(b, 0.4, euclidian, projection_limits(-1000.0, 0.4)).polygons.output(lb + 7, dm)
   end
   
   lb += 10 #280
@@ -559,9 +559,9 @@ def run_testsuite(dm, ic, tiled = false, hier = false)
   b.space(0.4, euclidian, projection_limits(0.4, nil)).polygons.output(lb + 5, dm)
   b.space(0.4, euclidian, projection_limits(nil, 0.4)).polygons.output(lb + 6, dm)
   if has_float_range
-    b.space(0.4, euclidian, projection_limits(0..0.4)).polygons.output(lb + 7, dm)
+    b.space(0.4, euclidian, projection_limits(-1000.0..0.4)).polygons.output(lb + 7, dm)
   else
-    b.space(0.4, euclidian, projection_limits(0, 0.4)).polygons.output(lb + 7, dm)
+    b.space(0.4, euclidian, projection_limits(-1000.0, 0.4)).polygons.output(lb + 7, dm)
   end
   
   lb += 10 #300
@@ -576,9 +576,9 @@ def run_testsuite(dm, ic, tiled = false, hier = false)
   be.space(0.4, euclidian, projection_limits(0.4, nil)).polygons.output(lb + 5, dm)
   be.space(0.4, euclidian, projection_limits(nil, 0.4)).polygons.output(lb + 6, dm)
   if has_float_range
-    be.space(0.4, euclidian, projection_limits(0..0.4)).polygons.output(lb + 7, dm)
+    be.space(0.4, euclidian, projection_limits(-1000.0..0.4)).polygons.output(lb + 7, dm)
   else
-    be.space(0.4, euclidian, projection_limits(0, 0.4)).polygons.output(lb + 7, dm)
+    be.space(0.4, euclidian, projection_limits(-1000.0, 0.4)).polygons.output(lb + 7, dm)
   end
   
   lb += 10 #310
@@ -592,9 +592,9 @@ def run_testsuite(dm, ic, tiled = false, hier = false)
   b.width(0.4, euclidian, projection_limits(0.4, nil)).polygons.output(lb + 5, dm)
   b.width(0.4, euclidian, projection_limits(nil, 0.4)).polygons.output(lb + 6, dm)
   if has_float_range
-    b.width(0.4, euclidian, projection_limits(0..0.4)).polygons.output(lb + 7, dm)
+    b.width(0.4, euclidian, projection_limits(-1000.0..0.4)).polygons.output(lb + 7, dm)
   else
-    b.width(0.4, euclidian, projection_limits(0, 0.4)).polygons.output(lb + 7, dm)
+    b.width(0.4, euclidian, projection_limits(-1000.0, 0.4)).polygons.output(lb + 7, dm)
   end
   
   lb += 10 #320
@@ -609,9 +609,9 @@ def run_testsuite(dm, ic, tiled = false, hier = false)
   be.width(0.4, euclidian, projection_limits(0.4, nil)).polygons.output(lb + 5, dm)
   be.width(0.4, euclidian, projection_limits(nil, 0.4)).polygons.output(lb + 6, dm)
   if has_float_range
-    be.width(0.4, euclidian, projection_limits(0..0.4)).polygons.output(lb + 7, dm)
+    be.width(0.4, euclidian, projection_limits(-1000.0..0.4)).polygons.output(lb + 7, dm)
   else
-    be.width(0.4, euclidian, projection_limits(0, 0.4)).polygons.output(lb + 7, dm)
+    be.width(0.4, euclidian, projection_limits(-1000.0, 0.4)).polygons.output(lb + 7, dm)
   end
   
   lb += 10 #330

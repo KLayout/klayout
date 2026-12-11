@@ -294,7 +294,7 @@ module DRC
         raise("No constraint given for projection limits (supply values or place inside a condition)")
       end
 
-      min = self.ge ? engine._make_value(self.ge) : (self.gt ? engine._make_value(self.gt) + 1 : 0)
+      min = self.ge ? engine._make_value(self.ge) : (self.gt ? engine._make_value(self.gt) + 1 : nil)
       max = self.le ? engine._make_value(self.le) + 1 : (self.lt ? engine._make_value(self.lt) : nil)
 
       [ min, max ]

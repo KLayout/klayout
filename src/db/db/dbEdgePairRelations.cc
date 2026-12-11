@@ -34,18 +34,29 @@ namespace db
 /**
  *  @brief Determine the projected length of b on a
  */
-db::Edge::distance_type edge_projection (const db::Edge &a, const db::Edge &b)
+EdgesCheckOptions::projection_type edge_projection (const db::Edge &a, const db::Edge &b)
 {
-  if (a.is_degenerate () || b.is_degenerate ()) {
-    return 0;
-  }
-
   double al = a.double_sq_length ();
   double l1 = (db::sprod (db::Vector (b.p1 () - a.p1 ()), a.d ())) / al;
   double l2 = (db::sprod (db::Vector (b.p2 () - a.p1 ()), a.d ())) / al;
-  l1 = std::min (1.0, std::max (0.0, l1));
-  l2 = std::min (1.0, std::max (0.0, l2));
-  return db::coord_traits<db::Coord>::rounded (a.double_length () * fabs (l2 - l1));
+
+  if (l1 < 0.0 && l2 < 0.0) {
+
+    //  negative projection - edge b does not project on a
+    return db::coord_traits<db::Coord>::rounded (a.double_length () * std::max (l1, l2));
+
+  } else if (l1 > 1.0 && l2 > 1.0) {
+
+    //  negative projection - edge b does not project on a
+    return db::coord_traits<db::Coord>::rounded (a.double_length () * (1.0 - std::min (l1, l2)));
+
+  } else {
+
+    l1 = std::min (1.0, std::max (0.0, l1));
+    l2 = std::min (1.0, std::max (0.0, l2));
+    return db::coord_traits<db::Coord>::rounded (a.double_length () * fabs (l2 - l1));
+
+  }
 }
 
 /**
@@ -427,7 +438,7 @@ bool square_near_part_of_edge (zero_distance_mode zd_mode, db::coord_traits<db::
 // ---------------------------------------------------------------------------------
 //  Implementation of EdgeRelationFilter
 
-EdgeRelationFilter::EdgeRelationFilter (edge_relation_type r, distance_type d, metrics_type metrics, double ignore_angle, distance_type min_projection, distance_type max_projection, zero_distance_mode zd_mode)
+EdgeRelationFilter::EdgeRelationFilter (edge_relation_type r, distance_type d, metrics_type metrics, double ignore_angle, projection_type min_projection, projection_type max_projection, zero_distance_mode zd_mode)
   : m_whole_edges (false), m_zero_distance_mode (zd_mode), m_r (r), m_d (d), m_metrics (metrics), m_ignore_angle (0), m_min_projection (min_projection), m_max_projection (max_projection)
 {
   set_ignore_angle (ignore_angle);
@@ -451,9 +462,9 @@ EdgeRelationFilter::check (const db::Edge &a, const db::Edge &b, db::EdgePair *o
 {
   //  check projection criterion
 
-  if (m_min_projection > 0 || m_max_projection < std::numeric_limits<distance_type>::max ()) {
+  if (m_min_projection > std::numeric_limits<projection_type>::min () || m_max_projection < std::numeric_limits<projection_type>::max ()) {
 
-    distance_type p = edge_projection (a, b);
+    db::EdgesCheckOptions::projection_type p = edge_projection (a, b);
     if (! (p >= m_min_projection && p < m_max_projection)) {
       p = edge_projection (b, a);
       if (! (p >= m_min_projection && p < m_max_projection)) {

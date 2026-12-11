@@ -134,7 +134,7 @@ enum zero_distance_mode {
  */
 struct DB_PUBLIC EdgesCheckOptions
 {
-  typedef db::coord_traits<db::Coord>::distance_type distance_type;
+  typedef db::Coord projection_type;
 
   /**
    *  @brief Constructor
@@ -142,8 +142,8 @@ struct DB_PUBLIC EdgesCheckOptions
   EdgesCheckOptions (bool _whole_edges = false,
                       metrics_type _metrics = db::Euclidian,
                       double _ignore_angle = 90,
-                      distance_type _min_projection = 0,
-                      distance_type _max_projection = std::numeric_limits<distance_type>::max (),
+                      projection_type _min_projection = std::numeric_limits<projection_type>::min (),
+                      projection_type _max_projection = std::numeric_limits<projection_type>::max (),
                       zero_distance_mode _zd_mode = IncludeZeroDistanceWhenTouching)
     : whole_edges (_whole_edges),
       metrics (_metrics),
@@ -152,6 +152,15 @@ struct DB_PUBLIC EdgesCheckOptions
       max_projection (_max_projection),
       zd_mode (_zd_mode)
   { }
+
+  /**
+   *  @brief Gets a value indicating whether a projection limit is set
+   */
+  bool has_projection_limit () const
+  {
+    return min_projection != std::numeric_limits<projection_type>::min () ||
+           max_projection != std::numeric_limits<projection_type>::max ();
+  }
 
   /**
    *  @brief Specifies is whole edges are to be delivered
@@ -186,12 +195,12 @@ struct DB_PUBLIC EdgesCheckOptions
    *  to each other. If the length of the projection of either edge on the other is >= min_projection
    *  or < max_projection, the edges are considered for the check.
    */
-  distance_type min_projection;
+  projection_type min_projection;
 
   /**
    *  @brief Specifies the projection limit's maximum value
    */
-  distance_type max_projection;
+  projection_type max_projection;
 
   /**
    *  @brief Specifies zero-distance edge handling
@@ -212,6 +221,7 @@ struct DB_PUBLIC EdgesCheckOptions
 struct DB_PUBLIC EdgeRelationFilter
 {
   typedef db::Edge::distance_type distance_type;
+  typedef db::EdgesCheckOptions::projection_type projection_type;
 
   /**
    *  Constructs an edge relation filter
@@ -228,7 +238,7 @@ struct DB_PUBLIC EdgeRelationFilter
    *  to each other. If the length of the projection of either edge on the other is >= min_projection
    *  or < max_projection, the edges are considered for the check.
    */
-  EdgeRelationFilter (edge_relation_type r, distance_type d, metrics_type metrics = db::Euclidian, double ignore_angle = 90, distance_type min_projection = 0, distance_type max_projection = std::numeric_limits<distance_type>::max (), zero_distance_mode include_zero = AlwaysIncludeZeroDistance);
+  EdgeRelationFilter (edge_relation_type r, distance_type d, metrics_type metrics = db::Euclidian, double ignore_angle = 90, projection_type min_projection = std::numeric_limits<projection_type>::min (), projection_type max_projection = std::numeric_limits<projection_type>::max (), zero_distance_mode include_zero = AlwaysIncludeZeroDistance);
 
   /**
    *  Constructs an edge relation filter from a CheckOptions structure
@@ -309,7 +319,7 @@ struct DB_PUBLIC EdgeRelationFilter
   /**
    *  @brief Sets the minimum projection parameter in database units
    */
-  void set_min_projection (distance_type d)
+  void set_min_projection (projection_type d)
   {
     m_min_projection = d;
   }
@@ -317,7 +327,7 @@ struct DB_PUBLIC EdgeRelationFilter
   /**
    *  @brief Gets the minimum projection parameter
    */
-  distance_type min_projection () const
+  projection_type min_projection () const
   {
     return m_min_projection;
   }
@@ -325,7 +335,7 @@ struct DB_PUBLIC EdgeRelationFilter
   /**
    *  @brief Sets the maximum projection parameter in database units
    */
-  void set_max_projection (distance_type d)
+  void set_max_projection (projection_type d)
   {
     m_max_projection = d;
   }
@@ -333,7 +343,7 @@ struct DB_PUBLIC EdgeRelationFilter
   /**
    *  @brief Gets the maximum projection parameter
    */
-  distance_type max_projection () const
+  projection_type max_projection () const
   {
     return m_max_projection;
   }
@@ -377,8 +387,8 @@ private:
   distance_type m_d;
   metrics_type m_metrics;
   double m_ignore_angle, m_ignore_angle_cos;
-  distance_type m_min_projection;
-  distance_type m_max_projection;
+  projection_type m_min_projection;
+  projection_type m_max_projection;
 };
 
 //  Internal methods exposed for testing purposes
@@ -386,7 +396,7 @@ private:
 DB_PUBLIC bool projected_near_part_of_edge (zero_distance_mode include_zero, db::coord_traits<db::Coord>::distance_type d, const db::Edge &e, const db::Edge &g, db::Edge *output);
 DB_PUBLIC bool square_near_part_of_edge (zero_distance_mode include_zero, db::coord_traits<db::Coord>::distance_type d, const db::Edge &e, const db::Edge &g, db::Edge *output);
 DB_PUBLIC bool euclidian_near_part_of_edge (zero_distance_mode include_zero, db::coord_traits<db::Coord>::distance_type d, const db::Edge &e, const db::Edge &g, db::Edge *output);
-DB_PUBLIC db::Edge::distance_type edge_projection (const db::Edge &a, const db::Edge &b);
+DB_PUBLIC db::EdgesCheckOptions::projection_type edge_projection (const db::Edge &a, const db::Edge &b);
 
 }
 

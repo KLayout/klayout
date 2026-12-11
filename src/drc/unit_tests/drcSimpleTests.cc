@@ -2176,3 +2176,14 @@ TEST(154d_issue_2553)
 {
   run_test (_this, "154", true, true /*oasis*/);
 }
+
+// negative projection limits
+TEST(155)
+{
+  run_test (_this, "155", false, true /*oasis*/);
+}
+
+TEST(155d)
+{
+  run_test (_this, "155", true, true /*oasis*/);
+}

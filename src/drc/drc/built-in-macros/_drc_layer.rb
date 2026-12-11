@@ -1388,6 +1388,73 @@ CODE
     end
 
     # %DRC%
+    # @name corner_spacing_check
+    # @brief Checks spacing between facing convex corners on different polygons
+    # @synopsis layer.corner_spacing_check(distance)
+    #
+    # A result is returned when the distance is strictly less than the limit
+    # and the gap points outside both incident edges at each convex corner.
+    # A gap perpendicular to an incident edge is not a corner-to-corner gap.
+    # The result contains point edge pairs. The check uses flat, merged
+    # polygon geometry and does not apply shielding by intermediate polygons.
+    def corner_spacing_check(distance)
+
+      @engine._context("corner_spacing_check") do
+        requires_region
+        limit = @engine._make_value(distance)
+        raise ArgumentError, "Corner spacing must be positive" unless limit > 0
+
+        corners = []
+        self.data.each_merged.with_index do |polygon, owner|
+          _corner_spacing_add_ring(corners, polygon.each_point_hull.to_a, owner)
+          polygon.holes.times do |hole|
+            _corner_spacing_add_ring(corners, polygon.each_point_hole(hole).to_a, owner)
+          end
+        end
+        corners.sort_by! { |point, *_| [point.x, point.y] }
+
+        result = RBA::EdgePairs::new
+        limit_squared = limit * limit
+        corners.each_with_index do |(point, ax, ay, bx, by, owner), i|
+          j = i + 1
+          while j < corners.size
+            other, cx, cy, dx, dy, other_owner = corners[j]
+            j += 1
+
+            ux = other.x - point.x
+            break if ux >= limit
+            uy = other.y - point.y
+            next if owner == other_owner || ux * ux + uy * uy >= limit_squared
+
+            # Both points must be strict nearest points on their incident
+            # edges along the line joining them.
+            next unless ux * ax + uy * ay < 0 && ux * bx + uy * by < 0
+            next unless ux * cx + uy * cy > 0 && ux * dx + uy * dy > 0
+
+            result.insert(RBA::EdgePair::new(RBA::Edge::new(point, point), RBA::Edge::new(other, other)))
+          end
+        end
+
+        DRCLayer::new(@engine, result)
+      end
+
+    end
+
+    def _corner_spacing_add_ring(corners, points, owner)
+      points.each_with_index do |point, i|
+        prev = points[i - 1]
+        succ = points[(i + 1) % points.size]
+        ax, ay = prev.x - point.x, prev.y - point.y
+        bx, by = succ.x - point.x, succ.y - point.y
+
+        # KLayout orients hulls and holes with material on the right.
+        next unless ax * by - ay * bx > 0
+        corners << [point, ax, ay, bx, by, owner]
+      end
+    end
+    private :_corner_spacing_add_ring
+
+    # %DRC%
     # @name middle
     # @brief Returns the center points of the bounding boxes of the polygons
     # @synopsis layer.middle([ options ])

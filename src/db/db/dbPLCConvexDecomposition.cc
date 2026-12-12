@@ -178,10 +178,14 @@ ConvexDecomposition::search_crossing_with_next_segment (const Vertex *v0, const 
 
   for (auto it = vtri.begin (); it != vtri.end (); ++it) {
 
+    const Polygon *t = *it;
+    if (t->is_outside ()) {
+      continue;
+    }
+
     //  Search for a segment in the direction perpendicular to the edge
     nvv.clear ();
     nvv.push_back (v0);
-    const Polygon *t = *it;
 
     while (! nvv.empty ()) {
 
@@ -204,7 +208,7 @@ ConvexDecomposition::search_crossing_with_next_segment (const Vertex *v0, const 
             if (cp.first) {
               return std::make_pair (true, cp.second);
             }
-          } else {
+          } else if (tt) {
             //  continue searching in that direction
             nvv_next.push_back (v1);
             nvv_next.push_back (v2);

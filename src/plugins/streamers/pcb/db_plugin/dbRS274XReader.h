@@ -80,7 +80,6 @@ private:
   std::map<std::string, std::string> m_aperture_macros;
   enum { ab_xy, ab_yx } m_axis_mapping;
   RS274XApertureBase *m_current_aperture;
-  std::string m_net_name;
 
   void read_as_parameter (const std::string &block);
   void read_fs_parameter (const std::string &block);

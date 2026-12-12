@@ -41,6 +41,9 @@
 namespace db
 {
 
+//  property name for the net names
+static db::property_names_id_type net_name_id = db::property_names_id (tl::Variant ("klayout:gerber-net-name"));
+
 // ---------------------------------------------------------------------------------------
 //  Some utilities
 
@@ -115,7 +118,6 @@ GerberFileReader::GerberFileReader (int warn_level)
     m_rot (0.0), m_s (1.0), m_ox (0.0), m_oy (0.0),
     m_mx (false), m_my (false),
     m_orot (0.0), m_os (1.0), m_omx (false), m_omy (false),
-    m_ep (true /*report progress*/),
     mp_layout (0), mp_top_cell (0), mp_stream (0),
     m_progress (tl::to_string (tr ("Reading Gerber file")), 10000),
     m_warn_level (warn_level)
@@ -283,8 +285,8 @@ GerberFileReader::swap_graphics_state (GraphicsState &state)
   std::swap (m_omy, state.m_omy);
   std::swap (m_orot, state.m_orot);
   std::swap (m_lines, state.lines);
-  std::swap (m_polygons, state.polygons);
-  std::swap (m_clear_polygons, state.clear_polygons);
+  m_polygons.swap (state.polygons);
+  m_clear_polygons.swap (state.clear_polygons);
   std::swap (m_displacements, state.displacements);
 }
 
@@ -314,6 +316,12 @@ bool
 GerberFileReader::graphics_stack_empty () const
 {
   return m_graphics_stack.empty ();
+}
+
+void
+GerberFileReader::set_net_name (const std::string &nn)
+{
+  m_net_name = nn;
 }
 
 db::DCplxTrans
@@ -358,9 +366,16 @@ GerberFileReader::produce_line (const db::DPath &p, bool clear)
 
   process_clear_polygons ();
 
+  db::properties_id_type prop_id = 0;
+  if (! m_net_name.empty ()) {
+    db::PropertiesSet ps;
+    ps.insert (net_name_id, m_net_name);
+    prop_id = db::properties_id (ps);
+  }
+
   for (std::vector<db::DVector>::const_iterator d = m_displacements.begin (); d != m_displacements.end (); ++d) {
-    m_lines.push_back (db::Path ());
-    m_lines.back() = db::Path (p.transformed (t * db::DCplxTrans (*d)));
+    m_lines.push_back (db::PathWithProperties ());
+    m_lines.back() = db::PathWithProperties (db::Path (p.transformed (t * db::DCplxTrans (*d))), prop_id);
   }
 }
 
@@ -373,16 +388,29 @@ GerberFileReader::produce_polygon (const db::DPolygon &p, bool clear)
     process_clear_polygons ();
   }
 
+  db::properties_id_type prop_id = 0;
+  if (! m_net_name.empty ()) {
+    db::PropertiesSet ps;
+    ps.insert (net_name_id, m_net_name);
+    prop_id = db::properties_id (ps);
+  }
+
   for (std::vector<db::DVector>::const_iterator d = m_displacements.begin (); d != m_displacements.end (); ++d) {
-    db::Polygon *poly = 0;
-    if (clear) {
-      m_clear_polygons.push_back (db::Polygon ());
-      poly = &m_clear_polygons.back ();
+
+    db::Polygon poly (p.transformed (t * db::DCplxTrans (*d)));
+
+    if (prop_id != 0) {
+      if (clear) {
+        m_clear_polygons.insert (db::PolygonWithProperties (poly, prop_id));
+      } else {
+        m_polygons.insert (db::PolygonWithProperties (poly, prop_id));
+      }
+    } else if (clear) {
+      m_clear_polygons.insert (poly);
     } else {
-      m_polygons.push_back (db::Polygon ());
-      poly = &m_polygons.back ();
+      m_polygons.insert (poly);
     }
-    *poly = db::Polygon (p.transformed (t * db::DCplxTrans (*d)));
+
   }
 }
 
@@ -390,9 +418,7 @@ void
 GerberFileReader::process_clear_polygons ()
 {
   if (! m_clear_polygons.empty ()) {
-    std::vector<db::Polygon> input;
-    m_polygons.swap (input);
-    m_ep.boolean (input, m_clear_polygons, m_polygons, db::BooleanOp::ANotB, false, true);
+    m_polygons.bool_not_with (m_clear_polygons, db::NoPropertyConstraint);
     m_clear_polygons.clear ();
   }
 }
@@ -403,15 +429,12 @@ GerberFileReader::collect (db::Region &region)
   process_clear_polygons ();
 
   if (m_merge) {
-    std::vector<db::Polygon> merged_polygons;
-    m_ep.merge (m_polygons, merged_polygons, 0, false /*don't resolve holes*/);
-    m_polygons.swap (merged_polygons);
+    region = m_polygons.merged ();
+  } else {
+    region.swap (m_polygons);
   }
 
-  for (std::vector<db::Polygon>::const_iterator p = m_polygons.begin (); p != m_polygons.end (); ++p) {
-    region.insert (*p);
-  }
-  for (std::vector<db::Path>::const_iterator p = m_lines.begin (); p != m_lines.end (); ++p) {
+  for (auto p = m_lines.begin (); p != m_lines.end (); ++p) {
     region.insert (*p);
   }
 
@@ -420,41 +443,73 @@ GerberFileReader::collect (db::Region &region)
 }
 
 void
-GerberFileReader::flush (const std::string &net_name)
+GerberFileReader::flush ()
 {
   process_clear_polygons ();
 
+  db::Region polygons;
   if (m_merge) {
-    std::vector<db::Polygon> merged_polygons;
-    m_ep.merge (m_polygons, merged_polygons, 0, false /*don't resolve holes*/); 
-    m_polygons.swap (merged_polygons);
+    polygons = m_polygons.merged ();
+  } else {
+    polygons.swap (m_polygons);
   }
 
-  std::string nn = net_name;
-  for (std::vector <unsigned int>::const_iterator t = m_target_layers.begin (); t != m_target_layers.end (); ++t) {
+  std::unordered_set<std::string> nn_seen;
+
+  for (auto t = m_target_layers.begin (); t != m_target_layers.end (); ++t) {
 
     db::Shapes &shapes = mp_top_cell->shapes (*t);
 
-    for (std::vector<db::Polygon>::const_iterator p = m_polygons.begin (); p != m_polygons.end (); ++p) {
+    for (auto p = polygons.begin (); ! p.at_end (); ++p) {
 
-      shapes.insert (*p);
+      //  NOTE: now we create a property for the net name
+      if (p.prop_id () != 0) {
 
-      if (! nn.empty () && p->hull ().begin () != p->hull ().end ()) {
-        db::Point pt = *p->hull ().begin ();
-        shapes.insert (db::Text (nn, db::Trans (pt - db::Point ())));
-        nn.clear ();
+        shapes.insert (p.wp ());
+
+        //  For backward compatibility we create a text once for every net name
+        const db::PropertiesSet &ps = db::properties (p.prop_id ());
+        if (ps.has_value (net_name_id)) {
+
+          std::string nn = ps.value (net_name_id).to_string ();
+          if (! nn.empty () && nn_seen.find (nn) == nn_seen.end () && p->hull ().begin () != p->hull ().end ()) {
+
+            db::Point pt = *p->hull ().begin ();
+            shapes.insert (db::Text (nn, db::Trans (pt - db::Point ())));
+            nn_seen.insert (nn);
+
+          }
+
+        }
+
+      } else {
+        shapes.insert (*p);
       }
 
     }
 
-    for (std::vector<db::Path>::const_iterator p = m_lines.begin (); p != m_lines.end (); ++p) {
+    for (auto p = m_lines.begin (); p != m_lines.end (); ++p) {
 
-      shapes.insert (*p);
+      //  NOTE: now we create a property for the net name
+      if (p->properties_id () != 0) {
 
-      if (! nn.empty () && p->begin () != p->end ()) {
-        db::Point pt = *p->begin ();
-        shapes.insert (db::Text (nn, db::Trans (pt - db::Point ())));
-        nn.clear ();
+        shapes.insert (*p);
+
+        //  For backward compatibility we create a text once for every net name
+        const db::PropertiesSet &ps = db::properties (p->properties_id ());
+        if (ps.has_value (net_name_id)) {
+
+          std::string nn = ps.value (net_name_id).to_stdstring ();
+          if (! nn.empty () && nn_seen.find (nn) == nn_seen.end () && p->begin () != p->end ()) {
+            db::Point pt = *p->begin ();
+            shapes.insert (db::Text (nn, db::Trans (pt - db::Point ())));
+            nn_seen.insert (nn);
+          }
+
+        }
+
+      } else {
+        shapes.insert (p->base ());
       }
 
     }

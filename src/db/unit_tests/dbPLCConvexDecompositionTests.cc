@@ -260,3 +260,30 @@ TEST(issue_2574)
     db::compare_layouts (_this, *ly_out, tl::testdata () + "/algo/hm_decomposition_au8.gds");
   }
 }
+
+TEST(issue_2575)
+{
+  //  This is rather a smoke test. The results are not very exciting ...
+
+  std::vector<db::Point> pts1 = { db::Point (-33, -36), db::Point (-27, 48), db::Point (2, 43), db::Point (-18, 37), db::Point (-22, 22) };
+
+  db::Region region;
+  db::Polygon poly;
+  poly.assign_hull (pts1.begin (), pts1.end ());
+  region.insert (poly);
+
+  db::plc::Graph plc;
+  TestableConvexDecomposition decomp (&plc);
+
+  double dbu = 0.001;
+
+  db::plc::ConvexDecompositionParameters param;
+
+  param.with_segments = false;
+  decomp.decompose (region, param, dbu);
+
+  {
+    std::unique_ptr<db::Layout> ly_out (plc.to_layout ());
+    db::compare_layouts (_this, *ly_out, tl::testdata () + "/algo/hm_decomposition_au9.gds");
+  }
+}

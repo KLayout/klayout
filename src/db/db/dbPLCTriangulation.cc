@@ -1134,11 +1134,10 @@ static bool is_touching (const db::DEdge &a, const db::DEdge &b)
 std::vector<Edge *>
 Triangulation::ensure_edge_inner (Vertex *from, Vertex *to)
 {
-  std::vector<Edge *> result;
-
   //  check if there is an edge already
   Edge *already_there = find_edge_for_points (*from, *to);
   if (already_there) {
+    std::vector<Edge *> result;
     result.push_back (already_there);
     return result;
   }
@@ -1147,51 +1146,77 @@ Triangulation::ensure_edge_inner (Vertex *from, Vertex *to)
 
   db::DEdge dedge (*from , *to);
 
-  if (crossed_edges.empty ()) {
+  bool repeat = true;
+  while (repeat) {
 
-    //  no crossing edge - there should be a edge already
-    tl_assert (false);
+    repeat = false;
 
-  } else if (crossed_edges.size () == 1 && ! is_touching (dedge, crossed_edges.front ()->edge ())) {
+    //  solve as many edges as possible by flipping
+    decltype (crossed_edges) ce;
+    ce.swap (crossed_edges);
+    for (auto e = ce.begin (); e != ce.end (); ++e) {
 
-    //  can be solved by flipping
-    auto pp = flip (crossed_edges.front ());
-    Edge *res = pp.second;
-    tl_assert (res->has_vertex (from) && res->has_vertex (to));
-    result.push_back (res);
+      if (! is_touching (dedge, (*e)->edge ()) && (*e)->can_flip ()) {
 
-  } else {
+        //  can be solved by flipping
+        Edge *res = flip (*e).second;
 
-    //  split edge close to center
-    db::DPoint split_point;
-    Edge *split_edge = 0;
-    double d = -1.0;
-    double l_half = 0.25 * (*to - *from).sq_length ();
-    for (auto e = crossed_edges.begin (); e != crossed_edges.end (); ++e) {
-      db::DPoint p = (*e)->intersection_point (dedge);
-      double dp = fabs ((p - *from).sq_length () - l_half);
-      if (d < 0.0 || dp < d) {
-        d = dp;
-        split_point = p;
-        split_edge = *e;
+        if (res->has_vertex (from) && res->has_vertex (to)) {
+          //  this can only work if we have resolved all crossings by flipping
+          tl_assert (crossed_edges.empty ());
+          std::vector<Edge *> result;
+          result.push_back (res);
+          return result;
+        }
+
+        //  after a modification try to flip more edges
+        repeat = true;
+
+      } else {
+        crossed_edges.push_back (*e);
       }
+
     }
-
-    Vertex *split_vertex;
-    if (dedge.side_of (*split_edge->v1 ()) == 0) {
-      split_vertex = split_edge->v1 ();
-    } else if (dedge.side_of (*split_edge->v2 ()) == 0) {
-      split_vertex = split_edge->v2 ();
-    } else {
-      split_vertex = insert_point (split_point);
-    }
-
-    result = ensure_edge_inner (from, split_vertex);
-
-    auto result2 = ensure_edge_inner (split_vertex, to);
-    result.insert (result.end (), result2.begin (), result2.end ());
 
   }
+
+  tl_assert (! crossed_edges.empty ());
+
+  //  here we have only edges touching our new edge - these
+  //  are resolved by generating two or more edges connecting
+  //  the vertexes.
+
+  std::vector<Edge *> result;
+
+  //  split edge close to center
+  db::DPoint split_point;
+  Edge *split_edge = 0;
+  double d = -1.0;
+  double l_half = 0.25 * (*to - *from).sq_length ();
+  for (auto e = crossed_edges.begin (); e != crossed_edges.end (); ++e) {
+    db::DPoint p = (*e)->intersection_point (dedge);
+    double dp = fabs ((p - *from).sq_length () - l_half);
+    if (d < 0.0 || dp < d) {
+      d = dp;
+      split_point = p;
+      split_edge = *e;
+    }
+  }
+
+  Vertex *split_vertex;
+  if (dedge.side_of (*split_edge->v1 ()) == 0) {
+    split_vertex = split_edge->v1 ();
+  } else if (dedge.side_of (*split_edge->v2 ()) == 0) {
+    split_vertex = split_edge->v2 ();
+  } else {
+    //  NOTE: this should never happen as all remaining crossing edges are touching our new edge
+    split_vertex = insert_point (split_point);
+  }
+
+  result = ensure_edge_inner (from, split_vertex);
+
+  auto result2 = ensure_edge_inner (split_vertex, to);
+  result.insert (result.end (), result2.begin (), result2.end ());
 
   return result;
 }
@@ -1306,7 +1331,7 @@ Triangulation::constrain (const std::vector<std::vector<Vertex *> > &contours)
 
   for (auto re = resolved_edges.begin (); re != resolved_edges.end (); ++re) {
     auto edge = re->first;
-    auto edges = re->second;
+    const auto &edges = re->second;
     for (auto e = edges.begin (); e != edges.end (); ++e) {
       (*e)->set_is_segment (true);
       Polygon *outer_tri = 0;

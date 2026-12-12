@@ -33,7 +33,7 @@
 
 #include <stdlib.h>
 
-static void run_test (tl::TestBase *_this, const char *dir, const std::string &au_layout = "au.oas.gz")
+static void run_test (tl::TestBase *_this, const char *dir, const std::string &au_layout = "au.oas.gz", bool priv = true)
 {
   if (! tl::XMLParser::is_available ()) {
     throw tl::CancelException ();
@@ -43,8 +43,10 @@ static void run_test (tl::TestBase *_this, const char *dir, const std::string &a
 
   db::Layout layout;
 
+  std::string td_base (priv ? tl::testdata_private () : tl::testdata ());
+
   {
-    std::string fn (tl::testdata_private ());
+    std::string fn = td_base;
     fn += "/pcb/";
     fn += dir;
     fn += "/import.pcb";
@@ -53,7 +55,7 @@ static void run_test (tl::TestBase *_this, const char *dir, const std::string &a
     reader.read (layout, options);
   }
 
-  db::compare_layouts (_this, layout, tl::testdata_private () + "/pcb/" + dir + "/" + au_layout, db::WriteOAS, 1);
+  db::compare_layouts (_this, layout, td_base + "/pcb/" + dir + "/" + au_layout, db::WriteOAS, 1);
 }
 
 TEST(0_Metadata)
@@ -157,6 +159,16 @@ TEST(0_Metadata)
   EXPECT_EQ (data.from_cu, 0);
   EXPECT_EQ (data.to_cu, 0);
   EXPECT_EQ (data.cu_layer_number, 0);
+}
+
+TEST(0_simple)
+{
+  run_test (_this, "simple", "au.oas.gz", false /*public*/);
+}
+
+TEST(0_issue_2579)
+{
+  run_test (_this, "issue-2579", "au.oas.gz", false /*public*/);
 }
 
 TEST(1)

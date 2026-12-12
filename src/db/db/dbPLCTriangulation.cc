@@ -1131,6 +1131,17 @@ static bool is_touching (const db::DEdge &a, const db::DEdge &b)
   return (a.side_of (b.p1 ()) == 0 || a.side_of (b.p2 ()) == 0);
 }
 
+static bool can_resolve_crossing_by_flipping (const db::DEdge &de, const plc::Edge *edge)
+{
+  if (! edge->can_flip ()) {
+    return false;
+  }
+
+  //  Flipping will resolve the crossing if both points of the resulting edge will be on the same
+  //  side of the cut edge
+  return (de.side_of (*edge->left ()->opposite (edge)) * de.side_of (*edge->right ()->opposite (edge)) >= 0);
+}
+
 std::vector<Edge *>
 Triangulation::ensure_edge_inner (Vertex *from, Vertex *to)
 {
@@ -1156,7 +1167,7 @@ Triangulation::ensure_edge_inner (Vertex *from, Vertex *to)
     ce.swap (crossed_edges);
     for (auto e = ce.begin (); e != ce.end (); ++e) {
 
-      if (! is_touching (dedge, (*e)->edge ()) && (*e)->can_flip ()) {
+      if (! is_touching (dedge, (*e)->edge ()) && can_resolve_crossing_by_flipping (dedge, *e)) {
 
         //  can be solved by flipping
         Edge *res = flip (*e).second;
@@ -1167,6 +1178,11 @@ Triangulation::ensure_edge_inner (Vertex *from, Vertex *to)
           std::vector<Edge *> result;
           result.push_back (res);
           return result;
+        }
+
+        //  need to keep the edge as it is still touching the cut line
+        if (is_touching (dedge, res->edge ()) && ! res->has_vertex (from) && ! res->has_vertex (to)) {
+          crossed_edges.push_back (res);
         }
 
         //  after a modification try to flip more edges

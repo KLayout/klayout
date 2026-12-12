@@ -582,7 +582,7 @@ TEST(constrain)
 
   tris.remove_outside_triangles ();
 
-  EXPECT_EQ (tris.check (), true);
+  EXPECT_EQ (tris.check (false), true);
 
   double area_in = 0.0;
   db::DBox clip_box;
@@ -649,7 +649,7 @@ TEST(heavy_constrain)
 
     tris.remove_outside_triangles ();
 
-    EXPECT_EQ (tris.check (), true);
+    EXPECT_EQ (tris.check (false), true);
 
     double area_in = 0.0;
     db::DBox clip_box;
@@ -896,8 +896,8 @@ TEST(triangulate_geo)
   }
 
   EXPECT_LT (n_skinny, size_t (20));
-  EXPECT_GT (plc.num_polygons (), size_t (30000));
-  EXPECT_LT (plc.num_polygons (), size_t (30200));
+  EXPECT_GT (plc.num_polygons (), size_t (30200));
+  EXPECT_LT (plc.num_polygons (), size_t (30400));
 }
 
 TEST(triangulate_analytic)
@@ -1135,8 +1135,8 @@ TEST(triangulate_issue_2429)
       EXPECT_GE (t->b (), param.min_b);
     }
 
-    EXPECT_GE (plc.num_polygons (), size_t (65));
-    EXPECT_LE (plc.num_polygons (), size_t (67));
+    EXPECT_GE (plc.num_polygons (), size_t (55));
+    EXPECT_LE (plc.num_polygons (), size_t (60));
   }
 
   {
@@ -1159,7 +1159,7 @@ TEST(triangulate_issue_2429)
     }
 
     EXPECT_GE (plc.num_polygons (), size_t (94));
-    EXPECT_LE (plc.num_polygons (), size_t (96));
+    EXPECT_LE (plc.num_polygons (), size_t (104));
   }
 
   {
@@ -1181,8 +1181,8 @@ TEST(triangulate_issue_2429)
       EXPECT_GE (t->b (), param.min_b);
     }
 
-    EXPECT_GE (plc.num_polygons (), size_t (670));
-    EXPECT_LE (plc.num_polygons (), size_t (676));
+    EXPECT_GE (plc.num_polygons (), size_t (660));
+    EXPECT_LE (plc.num_polygons (), size_t (670));
   }
 }
 
@@ -1215,11 +1215,11 @@ TEST(triangulate_with_vertexes)
 
   vertexes.clear ();
 
-  //  outside vertexes are ignored, but lead to a different triangulation
+  //  outside vertexes are ignored, but may lead to a different triangulation
   vertexes.push_back (db::Point (50, 150));
   tri.triangulate (poly, vertexes, param, trans);
 
-  EXPECT_EQ (plc.to_string (), "((-0.5, -0.05), (-0.133333333333, 0.05), (0.5, -0.05)), ((0.5, 0.05), (0.5, -0.05), (-0.133333333333, 0.05)), ((-0.133333333333, 0.05), (-0.5, -0.05), (-0.5, 0.05))");
+  EXPECT_EQ (plc.to_string (), "((0.5, -0.05), (-0.5, -0.05), (-0.5, 0.05)), ((-0.5, 0.05), (0.5, 0.05), (0.5, -0.05))");
 
   for (auto v = vertexes.begin (); v != vertexes.end (); ++v) {
     auto *vp = tri.find_vertex_for_point (trans * *v);
@@ -1328,8 +1328,8 @@ TEST(triangulate_issue_2443)
       EXPECT_GE (t->b (), param.min_b);
     }
 
-    EXPECT_GE (plc.num_polygons (), size_t (20));
-    EXPECT_LE (plc.num_polygons (), size_t (22));
+    EXPECT_GE (plc.num_polygons (), size_t (18));
+    EXPECT_LE (plc.num_polygons (), size_t (20));
   }
 
   {

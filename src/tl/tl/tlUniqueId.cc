@@ -30,12 +30,26 @@ namespace tl
 static tl::Mutex s_lock;
 static id_type s_next_id = 0;
 
-UniqueId::UniqueId ()
+static id_type unique_id ()
 {
   tl::MutexLocker locker (&s_lock);
+
+  id_type id;
   do {
-    m_id = ++s_next_id;
-  } while (m_id == 0);
+    id = ++s_next_id;
+  } while (id == 0);
+
+  return id;
+}
+
+UniqueId::UniqueId ()
+{
+  m_id = unique_id ();
+}
+
+UniqueId::UniqueId (const UniqueId &)
+{
+  m_id = unique_id ();
 }
 
 } // namespace tl

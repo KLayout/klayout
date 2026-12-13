@@ -64,6 +64,9 @@ py.typed
 
 # IDEs
 .vscode
+.zed
+.qtcreator
+/compile_flags.txt
 
 # vim
 .*.swp
@@ -76,5 +79,5 @@ py.typed
 
 # temp files
 .tmp*
-.venv
-
+.venv*
+.deleteme

@@ -1,0 +1,90 @@
+// Zed debug configurations for KLayout - template.
+// Copy this folder to ".zed" to use it (see .zed-template/README.md).
+// Start with "debugger: start" (F4).
+//
+// Uses Zed's built-in GDB adapter (needs gdb >= 14.1). On macOS, use
+// "adapter": "CodeLLDB" instead - the other fields stay the same, except that
+// LD_LIBRARY_PATH becomes DYLD_LIBRARY_PATH (see README.md).
+//
+// Only debug builds are listed - release builds carry no debug info.
+// Build first with the matching "build: debug ..." task. (You can also add
+// "build": "<task label>" to a configuration to build before each start, but
+// build.sh re-runs qmake every time, which adds noticeable startup time.)
+//
+// "current file" configurations run the unit tests of the file open in the
+// editor (e.g. dbBoxTests.cc -> pattern "dbBoxTests").
+[
+  // ---------------------------------------------------------------- klayout
+
+  {
+    "label": "klayout (debug)",
+    "adapter": "GDB",
+    "request": "launch",
+    "program": "$ZED_WORKTREE_ROOT/bin-zed-debug/klayout",
+    "args": [],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "klayout (debug, 64-bit coordinates)",
+    "adapter": "GDB",
+    "request": "launch",
+    "program": "$ZED_WORKTREE_ROOT/bin-zed-64bit-debug/klayout",
+    "args": [],
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+
+  // ---------------------------------------------------------------- unit tests
+
+  {
+    "label": "ut_runner: current file (debug)",
+    "adapter": "GDB",
+    "request": "launch",
+    "program": "$ZED_WORKTREE_ROOT/build-zed-debug/ut_runner",
+    "args": ["$ZED_STEM"],
+    "cwd": "$ZED_WORKTREE_ROOT/build-zed-debug",
+    "env": {
+      "LD_LIBRARY_PATH": "$ZED_WORKTREE_ROOT/build-zed-debug",
+      "TESTSRC": "$ZED_WORKTREE_ROOT",
+      "TESTTMP": "$ZED_WORKTREE_ROOT/build-zed-debug/testtmp"
+    }
+  },
+  {
+    "label": "ut_runner: selected pattern (debug)",
+    "adapter": "GDB",
+    "request": "launch",
+    "program": "$ZED_WORKTREE_ROOT/build-zed-debug/ut_runner",
+    "args": ["$ZED_SELECTED_TEXT"],
+    "cwd": "$ZED_WORKTREE_ROOT/build-zed-debug",
+    "env": {
+      "LD_LIBRARY_PATH": "$ZED_WORKTREE_ROOT/build-zed-debug",
+      "TESTSRC": "$ZED_WORKTREE_ROOT",
+      "TESTTMP": "$ZED_WORKTREE_ROOT/build-zed-debug/testtmp"
+    }
+  },
+  {
+    "label": "ut_runner: current file (debug, no Qt)",
+    "adapter": "GDB",
+    "request": "launch",
+    "program": "$ZED_WORKTREE_ROOT/build-zed-noqt-debug/ut_runner",
+    "args": ["$ZED_STEM"],
+    "cwd": "$ZED_WORKTREE_ROOT/build-zed-noqt-debug",
+    "env": {
+      "LD_LIBRARY_PATH": "$ZED_WORKTREE_ROOT/build-zed-noqt-debug",
+      "TESTSRC": "$ZED_WORKTREE_ROOT",
+      "TESTTMP": "$ZED_WORKTREE_ROOT/build-zed-noqt-debug/testtmp"
+    }
+  },
+  {
+    "label": "ut_runner: current file (debug, 64-bit coordinates)",
+    "adapter": "GDB",
+    "request": "launch",
+    "program": "$ZED_WORKTREE_ROOT/build-zed-64bit-debug/ut_runner",
+    "args": ["$ZED_STEM"],
+    "cwd": "$ZED_WORKTREE_ROOT/build-zed-64bit-debug",
+    "env": {
+      "LD_LIBRARY_PATH": "$ZED_WORKTREE_ROOT/build-zed-64bit-debug",
+      "TESTSRC": "$ZED_WORKTREE_ROOT",
+      "TESTTMP": "$ZED_WORKTREE_ROOT/build-zed-64bit-debug/testtmp"
+    }
+  }
+]

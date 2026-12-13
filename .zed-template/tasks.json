@@ -1,0 +1,209 @@
+// Zed tasks for KLayout - template.
+// Copy this folder to ".zed" to use it (see .zed-template/README.md).
+// Run with "task: spawn" (Alt+Shift+T), repeat the last one with "task: rerun" (Alt+T).
+//
+// Each configuration has its own build-zed-* / bin-zed-* directory pair:
+//   build-zed-<cfg>  qmake/make tree, also holds ut_runner and the *.ut test modules
+//                    (test tasks run ut_runner from inside this folder)
+//   bin-zed-<cfg>    installed binaries (klayout, strm*, plugins)
+//
+// The build tasks put "QMAKE_PROJECT_DEPTH=0" into <build folder>/.qmake.cache.
+// Without it, qmake uses relative source paths (../../../src/...) for build folders
+// inside the source tree, and compiler messages can't be Ctrl+clicked in Zed's terminal.
+//
+// "build: ..." tasks call build.sh, which picks the first qmake it finds
+// (qmake5, qmake-qt5, qmake4, qmake-qt4, qmake). The Qt6 task expects "qmake6" in
+// the PATH - adjust the -qmake argument if your Qt 6 qmake lives elsewhere.
+// See "./build.sh -h" for more options (-noruby, -nopython, -cpp20, ...).
+//
+// Unit test tasks: ut_runner needs TESTSRC (the source tree, where build.sh is)
+// and TESTTMP (temporary data, here: <build folder>/testtmp). Test names are
+// "<source file>:<test name>" (e.g. "dbBoxTests.cc:3") and patterns are
+// case-insensitive prefix matches, so "dbBoxTests" runs all tests from dbBoxTests.cc.
+// "current file" tasks only show up when a file is open; "selected" tasks only
+// show up when text is selected (e.g. "dbBoxTests.cc:3").
+//
+// Linux only as written - see README.md for macOS notes (nproc, DYLD_LIBRARY_PATH).
+[
+  // ---------------------------------------------------------------- build
+
+  {
+    "label": "build: release",
+    "command": "mkdir -p build-zed-release && echo QMAKE_PROJECT_DEPTH=0 > build-zed-release/.qmake.cache && ./build.sh -release -j$(nproc) -build build-zed-release -bin bin-zed-release",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "build: debug",
+    "command": "mkdir -p build-zed-debug && echo QMAKE_PROJECT_DEPTH=0 > build-zed-debug/.qmake.cache && ./build.sh -debug -j$(nproc) -build build-zed-debug -bin bin-zed-debug",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "build: release (Qt6)",
+    "command": "mkdir -p build-zed-qt6-release && echo QMAKE_PROJECT_DEPTH=0 > build-zed-qt6-release/.qmake.cache && ./build.sh -release -qmake qmake6 -j$(nproc) -build build-zed-qt6-release -bin bin-zed-qt6-release",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "build: debug, no Qt",
+    "command": "mkdir -p build-zed-noqt-debug && echo QMAKE_PROJECT_DEPTH=0 > build-zed-noqt-debug/.qmake.cache && ./build.sh -debug -without-qt -j$(nproc) -build build-zed-noqt-debug -bin bin-zed-noqt-debug",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "build: debug, 64-bit coordinates",
+    "command": "mkdir -p build-zed-64bit-debug && echo QMAKE_PROJECT_DEPTH=0 > build-zed-64bit-debug/.qmake.cache && ./build.sh -debug -with-64bit-coord -j$(nproc) -build build-zed-64bit-debug -bin bin-zed-64bit-debug",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+
+  // ---------------------------------------------------------------- run
+  // (no run task for the no-Qt configuration - it has no klayout GUI)
+
+  {
+    "label": "run: klayout (release)",
+    "command": "./bin-zed-release/klayout",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "run: klayout (debug)",
+    "command": "./bin-zed-debug/klayout",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "run: klayout (release, Qt6)",
+    "command": "./bin-zed-qt6-release/klayout",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "run: klayout (debug, 64-bit coordinates)",
+    "command": "./bin-zed-64bit-debug/klayout",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+  {
+    "label": "run: klayout with current file (debug)",
+    "command": "./bin-zed-debug/klayout \"$ZED_FILE\"",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  },
+
+  // ---------------------------------------------------------------- unit tests: release
+
+  {
+    "label": "test: all (release)",
+    "command": "./ut_runner",
+    "cwd": "$ZED_WORKTREE_ROOT/build-zed-release",
+    "env": {
+      "LD_LIBRARY_PATH": "$ZED_WORKTREE_ROOT/build-zed-release",
+      "TESTSRC": "$ZED_WORKTREE_ROOT",
+      "TESTTMP": "$ZED_WORKTREE_ROOT/build-zed-release/testtmp"
+    }
+  },
+  {
+    "label": "test: current file (release)",
+    "command": "./ut_runner \"$ZED_STEM\"",
+    "cwd": "$ZED_WORKTREE_ROOT/build-zed-release",
+    "env": {
+      "LD_LIBRARY_PATH": "$ZED_WORKTREE_ROOT/build-zed-release",
+      "TESTSRC": "$ZED_WORKTREE_ROOT",
+      "TESTTMP": "$ZED_WORKTREE_ROOT/build-zed-release/testtmp"
+    }
+  },
+
+  // ---------------------------------------------------------------- unit tests: debug
+
+  {
+    "label": "test: all (debug)",
+    "command": "./ut_runner",
+    "cwd": "$ZED_WORKTREE_ROOT/build-zed-debug",
+    "env": {
+      "LD_LIBRARY_PATH": "$ZED_WORKTREE_ROOT/build-zed-debug",
+      "TESTSRC": "$ZED_WORKTREE_ROOT",
+      "TESTTMP": "$ZED_WORKTREE_ROOT/build-zed-debug/testtmp"
+    }
+  },
+  {
+    "label": "test: current file (debug)",
+    "command": "./ut_runner \"$ZED_STEM\"",
+    "cwd": "$ZED_WORKTREE_ROOT/build-zed-debug",
+    "env": {
+      "LD_LIBRARY_PATH": "$ZED_WORKTREE_ROOT/build-zed-debug",
+      "TESTSRC": "$ZED_WORKTREE_ROOT",
+      "TESTTMP": "$ZED_WORKTREE_ROOT/build-zed-debug/testtmp"
+    }
+  },
+  {
+    "label": "test: selected pattern (debug)",
+    "command": "./ut_runner \"$ZED_SELECTED_TEXT\"",
+    "cwd": "$ZED_WORKTREE_ROOT/build-zed-debug",
+    "env": {
+      "LD_LIBRARY_PATH": "$ZED_WORKTREE_ROOT/build-zed-debug",
+      "TESTSRC": "$ZED_WORKTREE_ROOT",
+      "TESTTMP": "$ZED_WORKTREE_ROOT/build-zed-debug/testtmp"
+    }
+  },
+
+  // ---------------------------------------------------------------- unit tests: release (Qt6)
+
+  {
+    "label": "test: all (release, Qt6)",
+    "command": "./ut_runner",
+    "cwd": "$ZED_WORKTREE_ROOT/build-zed-qt6-release",
+    "env": {
+      "LD_LIBRARY_PATH": "$ZED_WORKTREE_ROOT/build-zed-qt6-release",
+      "TESTSRC": "$ZED_WORKTREE_ROOT",
+      "TESTTMP": "$ZED_WORKTREE_ROOT/build-zed-qt6-release/testtmp"
+    }
+  },
+  {
+    "label": "test: current file (release, Qt6)",
+    "command": "./ut_runner \"$ZED_STEM\"",
+    "cwd": "$ZED_WORKTREE_ROOT/build-zed-qt6-release",
+    "env": {
+      "LD_LIBRARY_PATH": "$ZED_WORKTREE_ROOT/build-zed-qt6-release",
+      "TESTSRC": "$ZED_WORKTREE_ROOT",
+      "TESTTMP": "$ZED_WORKTREE_ROOT/build-zed-qt6-release/testtmp"
+    }
+  },
+
+  // ---------------------------------------------------------------- unit tests: debug, no Qt
+
+  {
+    "label": "test: all (debug, no Qt)",
+    "command": "./ut_runner",
+    "cwd": "$ZED_WORKTREE_ROOT/build-zed-noqt-debug",
+    "env": {
+      "LD_LIBRARY_PATH": "$ZED_WORKTREE_ROOT/build-zed-noqt-debug",
+      "TESTSRC": "$ZED_WORKTREE_ROOT",
+      "TESTTMP": "$ZED_WORKTREE_ROOT/build-zed-noqt-debug/testtmp"
+    }
+  },
+  {
+    "label": "test: current file (debug, no Qt)",
+    "command": "./ut_runner \"$ZED_STEM\"",
+    "cwd": "$ZED_WORKTREE_ROOT/build-zed-noqt-debug",
+    "env": {
+      "LD_LIBRARY_PATH": "$ZED_WORKTREE_ROOT/build-zed-noqt-debug",
+      "TESTSRC": "$ZED_WORKTREE_ROOT",
+      "TESTTMP": "$ZED_WORKTREE_ROOT/build-zed-noqt-debug/testtmp"
+    }
+  },
+
+  // ---------------------------------------------------------------- unit tests: debug, 64-bit coordinates
+
+  {
+    "label": "test: all (debug, 64-bit coordinates)",
+    "command": "./ut_runner",
+    "cwd": "$ZED_WORKTREE_ROOT/build-zed-64bit-debug",
+    "env": {
+      "LD_LIBRARY_PATH": "$ZED_WORKTREE_ROOT/build-zed-64bit-debug",
+      "TESTSRC": "$ZED_WORKTREE_ROOT",
+      "TESTTMP": "$ZED_WORKTREE_ROOT/build-zed-64bit-debug/testtmp"
+    }
+  },
+  {
+    "label": "test: current file (debug, 64-bit coordinates)",
+    "command": "./ut_runner \"$ZED_STEM\"",
+    "cwd": "$ZED_WORKTREE_ROOT/build-zed-64bit-debug",
+    "env": {
+      "LD_LIBRARY_PATH": "$ZED_WORKTREE_ROOT/build-zed-64bit-debug",
+      "TESTSRC": "$ZED_WORKTREE_ROOT",
+      "TESTTMP": "$ZED_WORKTREE_ROOT/build-zed-64bit-debug/testtmp"
+    }
+  }
+]

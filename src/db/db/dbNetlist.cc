@@ -75,6 +75,7 @@ Netlist &Netlist::operator= (const Netlist &other)
     std::map<const DeviceClass *, DeviceClass *> dct;
     for (const_device_class_iterator dc = other.begin_device_classes (); dc != other.end_device_classes (); ++dc) {
       DeviceClass *dc_new = dc->clone ();
+      dc_new->set_netlist (this);
       dct [dc.operator-> ()] = dc_new;
       m_device_classes.push_back (dc_new);
     }
@@ -85,6 +86,7 @@ Netlist &Netlist::operator= (const Netlist &other)
       auto idc = dct.find (dm->device_class ());
       tl_assert (idc != dct.end ());
       dm_new->set_device_class (idc->second);
+      dm_new->set_netlist (this);
       dmt [dm.operator-> ()] = dm_new;
       m_device_abstracts.push_back (dm_new);
     }

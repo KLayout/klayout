@@ -306,7 +306,7 @@ static std::string bu2string (const db::Netlist *nl)
 
 static bool is_valid_device_class (const db::Netlist *netlist, const db::DeviceClass *dcls)
 {
-  for (auto dc = netlist->begin_device_classes (); dc != netlist->begin_device_classes (); ++dc) {
+  for (auto dc = netlist->begin_device_classes (); dc != netlist->end_device_classes (); ++dc) {
     if (dc.operator-> () == dcls) {
       return true;
     }
@@ -316,6 +316,9 @@ static bool is_valid_device_class (const db::Netlist *netlist, const db::DeviceC
 
 static bool is_valid_device_abstract (const db::Netlist *netlist, const db::DeviceAbstract *dabstract)
 {
+  if (! dabstract) {
+    return true;
+  }
   for (auto dm = netlist->begin_device_abstracts (); dm != netlist->end_device_abstracts (); ++dm) {
     if (dm.operator-> () == dabstract) {
       return true;
@@ -450,7 +453,7 @@ static void check_circuit (const db::Circuit *circuit)
 
 static void check (db::Netlist *netlist)
 {
-  for (auto dc = netlist->begin_device_classes (); dc != netlist->begin_device_classes (); ++dc) {
+  for (auto dc = netlist->begin_device_classes (); dc != netlist->end_device_classes (); ++dc) {
     tl_assert (dc->netlist () == netlist);
   }
 
@@ -898,6 +901,9 @@ TEST(4_NetlistSubcircuits)
   );
 
   nldup->from_string (nl->to_string ());
+
+  //  check netlist
+  check (nldup.get ());
 
   EXPECT_EQ (nldup->to_string (),
     "circuit c1 (c1p1=n1a,c1p2=n1c);\n"

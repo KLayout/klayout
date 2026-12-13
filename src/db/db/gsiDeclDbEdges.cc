@@ -721,8 +721,8 @@ static db::EdgePairs width2 (const db::Edges *r, db::Edges::coord_type d, bool w
   return r->width_check (d, db::EdgesCheckOptions (whole_edges,
                                metrics,
                                ignore_angle.is_nil () ? 90 : ignore_angle.to_double (),
-                               min_projection.is_nil () ? db::Edges::distance_type (0) : min_projection.to<db::Edges::distance_type> (),
-                               max_projection.is_nil () ? std::numeric_limits<db::Edges::distance_type>::max () : max_projection.to<db::Edges::distance_type> (),
+                               min_projection.is_nil () ? std::numeric_limits<db::EdgesCheckOptions::projection_type>::min () : min_projection.to<db::EdgesCheckOptions::projection_type> (),
+                               max_projection.is_nil () ? std::numeric_limits<db::EdgesCheckOptions::projection_type>::max () : max_projection.to<db::EdgesCheckOptions::projection_type> (),
                                zd_mode)
                          );
 }
@@ -732,8 +732,8 @@ static db::EdgePairs space2 (const db::Edges *r, db::Edges::coord_type d, bool w
   return r->space_check (d, db::EdgesCheckOptions (whole_edges,
                                metrics,
                                ignore_angle.is_nil () ? 90 : ignore_angle.to_double (),
-                               min_projection.is_nil () ? db::Edges::distance_type (0) : min_projection.to<db::Edges::distance_type> (),
-                               max_projection.is_nil () ? std::numeric_limits<db::Edges::distance_type>::max () : max_projection.to<db::Edges::distance_type> (),
+                               min_projection.is_nil () ? std::numeric_limits<db::EdgesCheckOptions::projection_type>::min () : min_projection.to<db::EdgesCheckOptions::projection_type> (),
+                               max_projection.is_nil () ? std::numeric_limits<db::EdgesCheckOptions::projection_type>::max () : max_projection.to<db::EdgesCheckOptions::projection_type> (),
                                zd_mode)
                          );
 }
@@ -743,8 +743,8 @@ static db::EdgePairs inside2 (const db::Edges *r, const db::Edges &other, db::Ed
   return r->inside_check (other, d, db::EdgesCheckOptions (whole_edges,
                                         metrics,
                                         ignore_angle.is_nil () ? 90 : ignore_angle.to_double (),
-                                        min_projection.is_nil () ? db::Edges::distance_type (0) : min_projection.to<db::Edges::distance_type> (),
-                                        max_projection.is_nil () ? std::numeric_limits<db::Edges::distance_type>::max () : max_projection.to<db::Edges::distance_type> (),
+                                        min_projection.is_nil () ? std::numeric_limits<db::EdgesCheckOptions::projection_type>::min () : min_projection.to<db::EdgesCheckOptions::projection_type> (),
+                                        max_projection.is_nil () ? std::numeric_limits<db::EdgesCheckOptions::projection_type>::max () : max_projection.to<db::EdgesCheckOptions::projection_type> (),
                                         zd_mode)
                          );
 }
@@ -754,8 +754,8 @@ static db::EdgePairs overlap2 (const db::Edges *r, const db::Edges &other, db::E
   return r->overlap_check (other, d, db::EdgesCheckOptions (whole_edges,
                                          metrics,
                                          ignore_angle.is_nil () ? 90 : ignore_angle.to_double (),
-                                         min_projection.is_nil () ? db::Edges::distance_type (0) : min_projection.to<db::Edges::distance_type> (),
-                                         max_projection.is_nil () ? std::numeric_limits<db::Edges::distance_type>::max () : max_projection.to<db::Edges::distance_type> (),
+                                         min_projection.is_nil () ? std::numeric_limits<db::EdgesCheckOptions::projection_type>::min () : min_projection.to<db::EdgesCheckOptions::projection_type> (),
+                                         max_projection.is_nil () ? std::numeric_limits<db::EdgesCheckOptions::projection_type>::max () : max_projection.to<db::EdgesCheckOptions::projection_type> (),
                                          zd_mode)
                           );
 }
@@ -765,8 +765,8 @@ static db::EdgePairs enclosing2 (const db::Edges *r, const db::Edges &other, db:
   return r->enclosing_check (other, d, db::EdgesCheckOptions (whole_edges,
                                            metrics,
                                            ignore_angle.is_nil () ? 90 : ignore_angle.to_double (),
-                                           min_projection.is_nil () ? db::Edges::distance_type (0) : min_projection.to<db::Edges::distance_type> (),
-                                           max_projection.is_nil () ? std::numeric_limits<db::Edges::distance_type>::max () : max_projection.to<db::Edges::distance_type> (),
+                                           min_projection.is_nil () ? std::numeric_limits<db::EdgesCheckOptions::projection_type>::min () : min_projection.to<db::EdgesCheckOptions::projection_type> (),
+                                           max_projection.is_nil () ? std::numeric_limits<db::EdgesCheckOptions::projection_type>::max () : max_projection.to<db::EdgesCheckOptions::projection_type> (),
                                            zd_mode)
                             );
 }
@@ -776,8 +776,8 @@ static db::EdgePairs separation2 (const db::Edges *r, const db::Edges &other, db
   return r->separation_check (other, d, db::EdgesCheckOptions (whole_edges,
                                            metrics,
                                            ignore_angle.is_nil () ? 90 : ignore_angle.to_double (),
-                                           min_projection.is_nil () ? db::Edges::distance_type (0) : min_projection.to<db::Edges::distance_type> (),
-                                           max_projection.is_nil () ? std::numeric_limits<db::Edges::distance_type>::max () : max_projection.to<db::Edges::distance_type> (),
+                                           min_projection.is_nil () ? std::numeric_limits<db::EdgesCheckOptions::projection_type>::min () : min_projection.to<db::EdgesCheckOptions::projection_type> (),
+                                           max_projection.is_nil () ? std::numeric_limits<db::EdgesCheckOptions::projection_type>::max () : max_projection.to<db::EdgesCheckOptions::projection_type> (),
                                            zd_mode)
                              );
 }

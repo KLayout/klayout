@@ -23,10 +23,12 @@ end
 
 l = projection_limits(0..2.0)
 self_test("projection_limits(1)", l.get_limits(self), [ 0, 2000 ])
+l = projection_limits(nil, 2.0)
+self_test("projection_limits(1)", l.get_limits(self), [ nil, 2000 ])
 l = projecting < 2.0
-self_test("projection_limits(2)", l.get_limits(self), [ 0, 2000 ])
+self_test("projection_limits(2)", l.get_limits(self), [ nil, 2000 ])
 l = projecting <= 2.0
-self_test("projection_limits(3)", l.get_limits(self), [ 0, 2001 ])
+self_test("projection_limits(3)", l.get_limits(self), [ nil, 2001 ])
 l = projecting == 2.0
 self_test("projection_limits(3)", l.get_limits(self), [ 2000, 2001 ])
 l = projecting > 2.0

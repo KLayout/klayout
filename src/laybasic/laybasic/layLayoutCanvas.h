@@ -460,6 +460,8 @@ private:
   tl::Mutex m_mutex;
 
   virtual void key_event (unsigned int key, unsigned int buttons);
+  virtual bool key_release_event (unsigned int key, unsigned int buttons);
+  virtual void focus_out_event ();
   virtual bool shortcut_override_event (unsigned int key, unsigned int buttons);
   virtual void resize_event (unsigned int width, unsigned int height);
   lay::EditorOptionsPage *first_toolbox_widget ();

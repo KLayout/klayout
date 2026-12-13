@@ -1525,6 +1525,22 @@ public:
   { 
     m_wheel_mode = m; 
   }
+
+  /**
+   *  @brief Gets a flag indicating whether high-precision trackpad / Magic Mouse gestures are enabled
+   */
+  bool mac_trackpad_gestures () const
+  {
+    return m_mac_trackpad_gestures;
+  }
+
+  /**
+   *  @brief Sets a flag indicating whether high-precision trackpad / Magic Mouse gestures are enabled
+   */
+  void mac_trackpad_gestures (bool f)
+  {
+    m_mac_trackpad_gestures = f;
+  }
   
   /**
    *  @brief Sets the color palette
@@ -3066,6 +3082,7 @@ private:
   double m_pan_distance;
   int m_paste_display_mode;
   int m_wheel_mode;
+  bool m_mac_trackpad_gestures;
   bool m_guiding_shape_visible;
   tl::Color m_guiding_shape_color;
   int m_guiding_shape_line_width;

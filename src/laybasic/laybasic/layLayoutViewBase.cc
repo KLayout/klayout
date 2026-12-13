@@ -326,6 +326,11 @@ LayoutViewBase::init (db::Manager *mgr)
   m_from_level = 0;
   m_pan_distance = 0.15;
   m_wheel_mode = 0;
+#if defined(__APPLE__)
+  m_mac_trackpad_gestures = true;
+#else
+  m_mac_trackpad_gestures = false;
+#endif
   m_paste_display_mode = 2;
   m_guiding_shape_visible = true;
   m_guiding_shape_line_width = 1;
@@ -1158,6 +1163,11 @@ LayoutViewBase::configure (const std::string &name, const std::string &value)
   } else if (name == cfg_mouse_wheel_mode) {
 
     tl::from_string (value, m_wheel_mode);
+    return true;
+
+  } else if (name == cfg_mac_trackpad_gestures) {
+
+    tl::from_string (value, m_mac_trackpad_gestures);
     return true;
 
   } else if (name == cfg_pan_distance) {

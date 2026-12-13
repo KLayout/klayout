@@ -212,6 +212,35 @@ class Gen
   def produce(s1, s2)
     pts = [ 
       RBA::Point::new(0, 0),
+      RBA::Point::new(0, 2000),
+      RBA::Point::new(2000, 2000),
+      RBA::Point::new(2000, 4000),
+      RBA::Point::new(0, 4000),
+      RBA::Point::new(0, 5000),
+      RBA::Point::new(4000, 5000),
+      RBA::Point::new(4000, 6000),
+      RBA::Point::new(5000, 6000),
+      RBA::Point::new(5000, 4000),
+      RBA::Point::new(4000, 4000),
+      RBA::Point::new(4000, 1000),
+      RBA::Point::new(3000, 1000),
+      RBA::Point::new(3000, 0)
+    ];
+    s1.insert(RBA::Polygon::new(pts))
+  end
+end
+
+gen = Gen::new
+
+run_demo gen, "input.width(1.5, projecting > 1.um)", "drc_width7.png"
+run_demo gen, "input.width(1.5, projecting >= 0)", "drc_width8.png"
+run_demo gen, "input.width(1.5, projecting > 0)", "drc_width9.png"
+run_demo gen, "input.width(1.5, projecting < 0)", "drc_width10.png"
+
+class Gen
+  def produce(s1, s2)
+    pts = [ 
+      RBA::Point::new(0, 0),
       RBA::Point::new(3000, 0),
       RBA::Point::new(3000, 4000),
       RBA::Point::new(5000, 4000),

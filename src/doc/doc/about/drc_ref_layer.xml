@@ -3803,7 +3803,16 @@ an angle of 90 degree or more, no check is performed. Setting this value to 45 w
 make the check only consider edges enclosing angles of less than 45 degree. </li>
 <li><b>projection_limits(min, max) or projection_limits(min .. max) </b>:
 this option makes the check only consider edge pairs whose projected length on
-each other is more or equal than min and less than max </li>
+each other is greater or equal than min and less than max.
+The projected length is the length of the part where the the orthogonal projection of
+the other edge on the line through the first edge overlaps the first edge.
+If the projection and first edge does not overlap, the projected length is a 
+negative value - minus the length of the gap between the orthogonal projection
+and the first edge. Hence, testing against a negative projection length allows
+selecting corner-to-corner interactions only (i.e "projection_limits(nil, 0)").
+Note, that the projection length of any edge A vs. B is not necessarily the same
+than the opposite - B vs. A. In that case, one of the projection lengths needs to satisfy
+the criterion to enable the check. </li>
 <li><b>projecting (in condition) </b>: This specification is equivalent to "projection_limits"
 but is more intuitive, as "projecting" is written with a condition, like
 "projecting &lt; 2.um". Available operators are: "==", "&lt;", "&lt;=", "&gt;" and "&gt;=". 
@@ -3854,6 +3863,19 @@ The following images show the effect of various forms of the width check:
 <tr>
 <td><img src="/images/drc_width3.png"/></td>
 <td><img src="/images/drc_width4.png"/></td>
+</tr>
+</table>
+</p><p>
+The following images show the effect of the "projecting" (or "projection_limits") option:
+</p><p>
+<table>
+<tr>
+<td><img src="/images/drc_width7.png"/></td>
+<td><img src="/images/drc_width8.png"/></td>
+</tr>
+<tr>
+<td><img src="/images/drc_width9.png"/></td>
+<td><img src="/images/drc_width10.png"/></td>
 </tr>
 </table>
 </p><p>

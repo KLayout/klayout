@@ -66,7 +66,6 @@ RS274XReader::init ()
 {
   //  Initialize reader:
   m_clear = false;
-  m_net_name.clear ();
   m_guess_polarity = true;
   m_neg_polarity = false;
   m_relative = false;
@@ -219,6 +218,7 @@ RS274XReader::do_read ()
   init ();
 
   char c;
+  db::EdgeProcessor ep;
 
   //  Actually read:
   while ((c = stream ().skip ()) != 0 && !stream ().at_end ()) {
@@ -268,15 +268,25 @@ RS274XReader::do_read ()
 
           std::string net_name;
           if (read_net_name (get_block (), net_name)) {
-            if (! m_net_name.empty ()) {
-              flush (m_net_name);
-            }
-            m_net_name = net_name;
+            set_net_name (net_name);
           }
 
-        } else if (param == "TA" || param == "TD" || param == "TF") {
+        } else if (param == "TD") {
 
-          //  TA, TD and TF paramters are skipped for layout
+          //  TD clears properties
+          std::string block = get_block ();
+          tl::Extractor ex (block.c_str ());
+          if (ex.test (".")) {
+            if (ex.test ("N")) {
+              set_net_name (std::string ());
+            }
+          } else {
+            set_net_name (std::string ());
+          }
+
+        } else if (param == "TA" || param == "TF") {
+
+          //  TA and TF parameters are skipped for layout (aperture and file properties)
           get_block ();
 
         } else if (param == "AB") {
@@ -546,7 +556,7 @@ RS274XReader::do_read ()
           if (m_polygon_mode) {
             warn (tl::to_string (tr ("D03 blocks are ignored in polygon mode")));
           } else {
-            m_current_aperture->produce_flash (db::DCplxTrans (db::DVector (x, y)) * object_trans (), *this, ep (), is_clear_polarity ());
+            m_current_aperture->produce_flash (db::DCplxTrans (db::DVector (x, y)) * object_trans (), *this, ep, is_clear_polarity ());
           }
 
         } else { // only if m_current_dcode == 1?
@@ -640,7 +650,7 @@ RS274XReader::do_read ()
                       throw tl::Exception (tl::to_string (tr ("No aperture defined (missing G54 block)")));
                     }
 
-                    m_current_aperture->produce_linear (db::DCplxTrans (db::DVector (m_x, m_y)) * object_trans (), pe - db::DPoint (m_x, m_y), *this, ep (), is_clear_polarity ());
+                    m_current_aperture->produce_linear (db::DCplxTrans (db::DVector (m_x, m_y)) * object_trans (), pe - db::DPoint (m_x, m_y), *this, ep, is_clear_polarity ());
 
                   }
 
@@ -669,7 +679,7 @@ RS274XReader::do_read ()
                 throw tl::Exception (tl::to_string (tr ("No aperture defined (missing G54 block)")));
               }
 
-              m_current_aperture->produce_linear (db::DCplxTrans (db::DVector (m_x, m_y)) * object_trans (), db::DPoint (x, y) - db::DPoint (m_x, m_y), *this, ep (), is_clear_polarity ());
+              m_current_aperture->produce_linear (db::DCplxTrans (db::DVector (m_x, m_y)) * object_trans (), db::DPoint (x, y) - db::DPoint (m_x, m_y), *this, ep, is_clear_polarity ());
 
             }
 
@@ -686,10 +696,6 @@ RS274XReader::do_read ()
 
     }
 
-  }
-
-  if (! m_net_name.empty ()) {
-    flush (m_net_name);
   }
 
   if (! graphics_stack_empty ()) {

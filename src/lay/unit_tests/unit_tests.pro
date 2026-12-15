@@ -10,6 +10,7 @@ SOURCES = \
   layLibraryControllerTests.cc \
   laySalt.cc \
   layHelpIndexTest.cc \
+  layMacroModelInspectorViewProviderTests.cc \
   laySaltParsedURLTests.cc \
   laySessionTests.cc
 

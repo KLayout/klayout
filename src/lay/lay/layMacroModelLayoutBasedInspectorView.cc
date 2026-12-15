@@ -1,0 +1,88 @@
+
+/*
+
+  KLayout Layout Viewer
+  Copyright (C) 2006-2026 Matthias Koefferlein
+
+  This program is free software; you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation; either version 2 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program; if not, write to the Free Software
+  Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
+
+*/
+
+
+#include "layMacroModelLayoutBasedInspectorView.h"
+#include "layLayoutView.h"
+#include "layLayoutHandle.h"
+#include "layDispatcher.h"
+#include "dbLayout.h"
+
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QSplitter>
+#include <QVBoxLayout>
+
+namespace lay
+{
+
+MacroModelLayoutBasedInspectorView::MacroModelLayoutBasedInspectorView ()
+  : MacroModelInspectorViewProvider ()
+{
+  //  .. nothing yet ..
+}
+
+MacroModelLayoutBasedInspectorView::~MacroModelLayoutBasedInspectorView ()
+{
+  //  .. nothing yet ..
+}
+
+void
+MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidget *parent) const
+{
+  QDialog dialog (parent);
+  dialog.setWindowTitle (QObject::tr ("Inspector View"));
+
+  QVBoxLayout *dialog_layout = new QVBoxLayout (&dialog);
+
+  QSplitter *splitter = new QSplitter (Qt::Horizontal, &dialog);
+  dialog_layout->addWidget (splitter, 1);
+
+  unsigned int options = lay::LayoutView::LV_NoLibrariesView | lay::LayoutView::LV_NoEditorOptionsPanel | lay::LayoutView::LV_NoBookmarksView;
+  lay::LayoutViewWidget *view_widget = new lay::LayoutViewWidget (0, false, lay::Dispatcher::instance (), 0, options);
+  lay::LayoutView *view = view_widget->view ();
+
+  //  the side panels are separate widgets - put them left and right of the canvas
+  if (view_widget->hierarchy_control_frame ()) {
+    splitter->addWidget (view_widget->hierarchy_control_frame ());
+  }
+  splitter->addWidget (view_widget);
+  if (view_widget->layer_control_frame ()) {
+    splitter->addWidget (view_widget->layer_control_frame ());
+  }
+
+  splitter->setStretchFactor (splitter->indexOf (view_widget), 1);
+
+  QDialogButtonBox *button_box = new QDialogButtonBox (QDialogButtonBox::Close, Qt::Horizontal, &dialog);
+  dialog_layout->addWidget (button_box);
+  QObject::connect (button_box, SIGNAL (rejected ()), &dialog, SLOT (reject ()));
+
+  //  NOTE: the layout view takes ownership of the layout, hence we need a copy.
+  view->add_layout (new lay::LayoutHandle (new db::Layout (layout), std::string ()), true);
+  view->max_hier ();
+  view->zoom_fit ();
+
+  dialog.resize (800, 600);
+  dialog.exec ();
+}
+
+}

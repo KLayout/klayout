@@ -22,6 +22,8 @@ HEADERS = \
     layMacroEditorDialog.h \
     layMacroEditorPage.h \
     layMacroEditorTree.h \
+    layMacroModelInspectorViewProvider.h \
+    layMacroModelLayoutBasedInspectorView.h \
     layMacroPropertiesDialog.h \
     layMacroVariableView.h \
     layMainConfigPages.h \
@@ -134,6 +136,9 @@ SOURCES = \
     layMacroEditorDialog.cc \
     layMacroEditorPage.cc \
     layMacroEditorTree.cc \
+    layMacroModelBoxInspectorView.cc \
+    layMacroModelInspectorViewProvider.cc \
+    layMacroModelLayoutBasedInspectorView.cc \
     layMacroPropertiesDialog.cc \
     layMacroVariableView.cc \
     layMainConfigPages.cc \

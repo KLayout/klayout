@@ -65,6 +65,14 @@ public:
    */
   void set_inspector (gsi::Inspector *inspector);
 
+  /**
+   *  @brief Gets a value indicating whether the model inspector view is active
+   */
+  bool modal_dialog_visible () const
+  {
+    return m_in_modal_dialog;
+  }
+
 public slots:
   /**
    *  @brief Sets or resets the "show all" flag
@@ -85,9 +93,9 @@ private:
 
   std::unique_ptr<gsi::Inspector> mp_inspector;
   bool m_show_all;
+  bool m_in_modal_dialog;
 };
 
 }
 
 #endif
-

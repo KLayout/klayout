@@ -57,9 +57,30 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
   QSplitter *splitter = new QSplitter (Qt::Horizontal, &dialog);
   dialog_layout->addWidget (splitter, 1);
 
+  //  NOTE: without a plugin parent, the view acts as its own dispatcher. This way, the context
+  //  menus belong to the view widget and not to the main window. Otherwise they are not
+  //  positioned correctly on Wayland, where popups are placed relative to their parent's window.
   unsigned int options = lay::LayoutView::LV_NoLibrariesView | lay::LayoutView::LV_NoEditorOptionsPanel | lay::LayoutView::LV_NoBookmarksView;
-  lay::LayoutViewWidget *view_widget = new lay::LayoutViewWidget (0, false, lay::Dispatcher::instance (), 0, options);
+  lay::LayoutViewWidget *view_widget = new lay::LayoutViewWidget (0, false, 0, 0, options);
   lay::LayoutView *view = view_widget->view ();
+
+  //  inherit the user's configuration from the main dispatcher
+  lay::Dispatcher *main_dispatcher = lay::Dispatcher::instance ();
+  if (main_dispatcher && main_dispatcher != view) {
+
+    std::vector<std::string> names;
+    main_dispatcher->get_config_names (names);
+
+    std::string value;
+    for (std::vector<std::string>::const_iterator n = names.begin (); n != names.end (); ++n) {
+      if (main_dispatcher->config_get (*n, value)) {
+        view->config_set (*n, value);
+      }
+    }
+
+    view->config_end ();
+
+  }
 
   //  the side panels are separate widgets - put them left and right of the canvas
   if (view_widget->hierarchy_control_frame ()) {

@@ -211,7 +211,7 @@ update_value (QTreeWidgetItem *item, const QString &text, bool fresh)
 }
 
 MacroVariableView::MacroVariableView (QWidget *parent)
-  : QTreeWidget (parent), m_show_all (false)
+  : QTreeWidget (parent), m_show_all (false), m_in_modal_dialog (false)
 {
   connect (this, SIGNAL (itemExpanded (QTreeWidgetItem *)), this, SLOT (expanded (QTreeWidgetItem *)));
 }
@@ -288,7 +288,14 @@ BEGIN_PROTECTED
   void *obj = value.to_user ();
 
   if (provider && obj) {
-    provider->show (obj, cls, this);
+    m_in_modal_dialog = true;
+    try {
+      provider->show (obj, cls, this);
+      m_in_modal_dialog = false;
+    } catch (...) {
+      m_in_modal_dialog = false;
+      throw;
+    }
   }
 
 END_PROTECTED
@@ -426,4 +433,3 @@ void MacroVariableView::sync (QTreeWidgetItem *parent, gsi::Inspector *inspector
 }
 
 }
-

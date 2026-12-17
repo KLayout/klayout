@@ -1402,6 +1402,34 @@ TEST(21_EdgeMergeWithDots)
   EXPECT_EQ (eee.merged ().to_string (), "(110,0;110,0)");
 }
 
+TEST(MergeEdgesAcrossSiblingTrees)
+{
+  db::Layout ly;
+  unsigned int layer = ly.insert_layer ();
+  db::cell_index_type a = ly.add_cell ("A"), b = ly.add_cell ("B");
+  db::Cell &top = ly.cell (ly.add_cell ("TOP"));
+  top.insert (db::CellInstArray (db::CellInst (a), db::Trans ()));
+  top.insert (db::CellInstArray (db::CellInst (b), db::Trans (db::Vector (10, 0))));
+
+  for (int x = 0; x < 1600; x += 100) {
+    for (int y = 0; y < 1600; y += 100) {
+      db::Edge edge (db::Point (x, y), db::Point (x + 10, y));
+      ly.cell (a).shapes (layer).insert (edge);
+      ly.cell (b).shapes (layer).insert (edge);
+    }
+  }
+
+  //  Each long edge crosses a tree split and touches a leaf in the other cell.
+  ly.cell (a).shapes (layer).insert (db::Edge (db::Point (0, 50), db::Point (1500, 50)));
+  ly.cell (b).shapes (layer).insert (db::Edge (db::Point (1490, 50), db::Point (1500, 50)));
+  ly.cell (a).shapes (layer).insert (db::Edge (db::Point (0, 150), db::Point (10, 150)));
+  ly.cell (b).shapes (layer).insert (db::Edge (db::Point (0, 150), db::Point (1500, 150)));
+
+  db::DeepShapeStore dss;
+  db::Edges edges (db::RecursiveShapeIterator (ly, top, layer), dss);
+  EXPECT_EQ (edges.merged ().count (), size_t (258));
+}
+
 TEST(22_InteractingWithCount)
 {
   db::Edges e;

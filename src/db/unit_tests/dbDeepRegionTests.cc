@@ -3341,6 +3341,31 @@ TEST(deep_region_peel)
   db::compare_layouts (_this, ly, tl::testdata () + "/algo/deep_region_peel_au.gds");
 }
 
+TEST(merge_parallel_strips_across_cells)
+{
+  for (int vertical = 0; vertical < 2; ++vertical) {
+    db::Layout ly;
+    unsigned int layer = ly.insert_layer ();
+    db::cell_index_type a = ly.add_cell ("A"), b = ly.add_cell ("B");
+    db::Cell &top = ly.cell (ly.add_cell ("TOP"));
+    top.insert (db::CellInstArray (db::CellInst (a), db::Trans ()));
+    top.insert (db::CellInstArray (db::CellInst (b), db::Trans (db::Vector (vertical ? 10 : 0, vertical ? 0 : 10))));
+
+    //  Every strip crosses the tree split. In each group of three, one
+    //  touches its partner, one overlaps it and one leaves a unit gap.
+    for (int i = 0; i < 150; ++i) {
+      int p = (i * 37 % 150) * 40;
+      int q = p + 9 + i % 3;
+      ly.cell (a).shapes (layer).insert (vertical ? db::Box (p, 0, q, 6000) : db::Box (0, p, 6000, q));
+      ly.cell (b).shapes (layer).insert (vertical ? db::Box (p, 0, p + 10, 6000) : db::Box (0, p, 6000, p + 10));
+    }
+
+    db::DeepShapeStore dss;
+    db::Region region (db::RecursiveShapeIterator (ly, top, layer), dss);
+    EXPECT_EQ (region.merged ().count (), size_t (200));
+  }
+}
+
 TEST(min_coherence_and_merge)
 {
   db::Layout ly;

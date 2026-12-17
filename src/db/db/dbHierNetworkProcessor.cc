@@ -2316,6 +2316,151 @@ private:
     }
   }
 
+  //  Walk the first tree in iterator order. Each subtree inherits the ordered
+  //  frontier of the second tree that can still touch it, not the entire root.
+  struct cluster_join
+  {
+    typedef typename local_clusters<T>::tree_type tree_type;
+    typedef typename tree_type::box_tree_node node_type;
+    struct branch
+    {
+      const node_type *node;
+      size_t first, count;
+      box_type box;
+    };
+
+    const tree_type &a, &b;
+    const box_type &window1, &window2;
+    const db::ICplxTrans &t12, &t21;
+    const db::Cell &cell2;
+    const Connectivity &conn;
+    bool separate_attributes;
+    std::list<ClusterIDPair> &result;
+    std::vector<branch> frontier;
+
+    //  At an internal node the first bin holds objects crossing a split.
+    //  Test these individually: no child quadrant contains them.
+    void visit_b (const branch &r, const box_type &query, const local_cluster<T> *i)
+    {
+      if (! r.box.touches (query)) {
+        return;
+      }
+      size_t pos = r.first;
+      size_t end = pos + (r.node ? r.node->lenq (-1) : r.count);
+      for ( ; pos < end; ++pos) {
+        const local_cluster<T> &j = b.objects ().item (b.elements () [pos]);
+        if (! j.bbox ().touches (query)) {
+          continue;
+        }
+        if (! i) {
+          frontier.push_back (branch { 0, pos, 1, j.bbox () });
+        } else {
+          int soft = 0;
+          if ((! separate_attributes || i->same_attrs (j)) && i->interacts (j, t21, conn, soft)) {
+            result.push_back (ClusterIDPair (i->id (), j.id (), soft));
+          }
+        }
+      }
+      for (int q = 0; r.node && q < 4; ++q) {
+        size_t n = r.node->lenq (q);
+        if (n) {
+          branch child = { r.node->child (q), pos, n, r.node->quad_box (q) & r.box };
+          if (i) {
+            visit_b (child, query, i);
+          } else if (child.box.touches (query)) {
+            frontier.push_back (child);
+          }
+          pos += n;
+        }
+      }
+    }
+
+    //  Long parallel tracks can all cross the tree split. If their projections
+    //  are disjoint, sorting by the upper end also orders the lower ends.
+    bool join_strips (size_t base, bool vertical)
+    {
+      typedef std::pair<typename box_type::coord_type, size_t> endpoint;
+      std::vector<endpoint> ends;
+      ends.reserve (frontier.size () - base);
+      for (size_t k = base; k < frontier.size (); ++k) {
+        const box_type &box = frontier [k].box;
+        ends.push_back (endpoint (vertical ? box.right () : box.top (), k));
+      }
+      std::sort (ends.begin (), ends.end ());
+      for (size_t k = 1; k < ends.size (); ++k) {
+        const box_type &box = frontier [ends [k].second].box;
+        if ((vertical ? box.left () : box.bottom ()) <= ends [k - 1].first) {
+          return false;
+        }
+      }
+
+      std::vector<size_t> hits;
+      for (auto pos = a.elements ().begin (); pos != a.elements ().end (); ++pos) {
+        const local_cluster<T> &i = a.objects ().item (*pos);
+        if (! i.bbox ().touches (window1) || ! i.interacts (cell2, t21, conn)) {
+          continue;
+        }
+        box_type query = window2 & i.bbox ().transformed (t12);
+        endpoint lower (vertical ? query.left () : query.bottom (), 0);
+        hits.clear ();
+        for (auto e = std::lower_bound (ends.begin (), ends.end (), lower); e != ends.end (); ++e) {
+          const box_type &box = frontier [e->second].box;
+          if (vertical ? box.left () > query.right () : box.bottom () > query.top ()) {
+            break;
+          }
+          hits.push_back (e->second);
+        }
+        //  Report interactions in the original tree order.
+        std::sort (hits.begin (), hits.end ());
+        for (auto k = hits.begin (); k != hits.end (); ++k) {
+          visit_b (frontier [*k], query, &i);
+        }
+      }
+      return true;
+    }
+
+    void visit_a (const branch &r, size_t start)
+    {
+      if (! r.box.touches (window1)) {
+        return;
+      }
+      box_type query = window2 & r.box.transformed (t12);
+      size_t base = frontier.size ();
+      for (size_t k = start; k < base; ++k) {
+        //  Appending children may reallocate the frontier.
+        branch other = frontier [k];
+        visit_b (other, query, 0);
+      }
+      if (base == frontier.size ()) {
+        return;
+      }
+      //  Only try sorting if both unsplit bins exceed the usual tree bin size.
+      if (! a.root () && ! b.root () && r.count > 100 && frontier.size () - base > 100 &&
+          (join_strips (base, false) || join_strips (base, true))) {
+        return;
+      }
+      size_t pos = r.first;
+      size_t end = pos + (r.node ? r.node->lenq (-1) : r.count);
+      for ( ; pos < end; ++pos) {
+        const local_cluster<T> &i = a.objects ().item (a.elements () [pos]);
+        if (i.bbox ().touches (window1) && i.interacts (cell2, t21, conn)) {
+          box_type bc2 = window2 & i.bbox ().transformed (t12);
+          for (size_t k = base; k < frontier.size (); ++k) {
+            visit_b (frontier [k], bc2, &i);
+          }
+        }
+      }
+      for (int q = 0; r.node && q < 4; ++q) {
+        size_t n = r.node->lenq (q);
+        if (n) {
+          visit_a (branch { r.node->child (q), pos, n, r.node->quad_box (q) & r.box }, base);
+          pos += n;
+        }
+      }
+      frontier.resize (base);
+    }
+  };
+
   /**
    *  @brief Computes a list of interacting clusters for two instances
    */
@@ -2350,25 +2495,14 @@ private:
       const db::local_clusters<T> &cl2 = mp_tree->clusters_per_cell (ci2);
 
       std::list<ClusterIDPair> &new_interactions = m_interaction_cache_for_clusters.insert (ci1, ci2, ikey);
-      db::ICplxTrans t12 = t2i * t1;
 
-      for (typename db::local_clusters<T>::touching_iterator i = cl1.begin_touching (common2.transformed (t21)); ! i.at_end (); ++i) {
-
-        //  skip the test, if this cluster doesn't interact with the whole cell2
-        if (! i->interacts (cell2, t21, *mp_conn)) {
-          continue;
-        }
-
-        box_type bc2 = (common2 & i->bbox ().transformed (t12));
-        for (typename db::local_clusters<T>::touching_iterator j = cl2.begin_touching (bc2); ! j.at_end (); ++j) {
-
-          int soft = 0;
-          if ((! m_separate_attributes || i->same_attrs (*j)) && i->interacts (*j, t21, *mp_conn, soft)) {
-            new_interactions.push_back (ClusterIDPair (i->id (), j->id (), soft));
-          }
-
-        }
-
+      if (! cl1.empty () && ! cl2.empty ()) {
+        db::ICplxTrans t12 = t2i * t1;
+        box_type common1 = common2.transformed (t21);
+        cluster_join join = { cl1.cluster_tree (), cl2.cluster_tree (), common1, common2, t12, t21,
+                              cell2, *mp_conn, m_separate_attributes, new_interactions, {} };
+        join.frontier.push_back (typename cluster_join::branch { join.b.root (), 0, join.b.elements ().size (), cl2.bbox () });
+        join.visit_a (typename cluster_join::branch { join.a.root (), 0, join.a.elements ().size (), cl1.bbox () }, 0);
       }
 
       return new_interactions;

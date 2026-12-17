@@ -617,6 +617,15 @@ public:
   }
 
   /**
+   *  @brief Gets the spatial index of the local clusters in tree order
+   */
+  const tree_type &cluster_tree () const
+  {
+    const_cast<local_clusters<T> *> (this)->ensure_sorted ();
+    return m_clusters;
+  }
+
+  /**
    *  @brief Builds this collection from a cell and the given connectivity
    *
    *  This method will only build the local clusters. Child cells

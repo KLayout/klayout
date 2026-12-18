@@ -1981,3 +1981,26 @@ TEST(14_LayoutLocking)
   EXPECT_EQ (layout.under_construction (), false);
 }
 
+
+
+TEST(15_GlobalTransformWithoutClip)
+{
+  db::Layout layout;
+  layout.insert_layer (0);
+  db::Cell &top (layout.cell (layout.add_cell ()));
+  db::Cell &child (layout.cell (layout.add_cell ()));
+
+  top.shapes (0).insert (db::Box (0, 0, 100, 100));
+  child.shapes (0).insert (db::Box (0, 0, 100, 100));
+  top.insert (db::CellInstArray (db::CellInst (child.cell_index ()), db::Trans (db::Vector (1000, 0))));
+
+  db::RecursiveShapeIterator iter (layout, top, 0);
+  iter.set_global_trans (db::ICplxTrans (db::Trans (db::Vector (10, 20))));
+  EXPECT_EQ (collect (iter, layout), "[$1](10,20;110,120)/[$2](1010,20;1110,120)");
+
+  iter.set_region (db::Box (10, 20, 110, 120));
+  EXPECT_EQ (collect (iter, layout), "[$1](10,20;110,120)");
+
+  iter.set_region (db::Box::world ());
+  EXPECT_EQ (collect (iter, layout), "[$1](10,20;110,120)/[$2](1010,20;1110,120)");
+}

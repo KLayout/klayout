@@ -469,7 +469,8 @@ RecursiveShapeIterator::validate (RecursiveShapeReceiver *receiver) const
   m_shape_quad_id = 0;
 
   m_local_region_stack.clear ();
-  m_local_region_stack.push_back (m_global_trans.inverted () * m_region);
+  //  The world box denotes no clipping and cannot be transformed safely.
+  m_local_region_stack.push_back (m_region == box_type::world () ? m_region : m_global_trans.inverted () * m_region);
   m_skip_shapes_stack.clear ();
   m_skip_shapes_stack.push_back (false);
   m_skip_shapes_member_stack.clear ();

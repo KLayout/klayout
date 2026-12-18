@@ -811,6 +811,9 @@ void Circuit::do_purge_nets (bool keep_pins)
       db::SubCircuit *subcircuit = r.operator-> ();
       for (std::set<size_t>::const_iterator p = pins_to_delete.begin (); p != pins_to_delete.end (); ++p) {
         db::Net *net = subcircuit->net_for_pin (*p);
+        if (! net) {
+          continue;
+        }
         for (db::Net::subcircuit_pin_iterator sp = net->begin_subcircuit_pins (); sp != net->end_subcircuit_pins (); ++sp) {
           if (sp->pin_id () == *p && sp->subcircuit () == subcircuit) {
             net->erase_subcircuit_pin (sp);

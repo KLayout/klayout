@@ -2197,3 +2197,34 @@ TEST(28_EliminateShortedDevices)
     "end;\n"
   );
 }
+
+
+TEST(29_PurgeUnconnectedSubcircuitPin)
+{
+  db::Netlist nl;
+  db::DeviceClass *dc = new db::DeviceClassResistor ();
+  dc->set_name ("RES");
+  nl.add_device_class (dc);
+
+  nl.from_string (
+    "circuit TOP ();\n"
+    "  subcircuit CHILD X1 (UNUSED=(null),A=A1,B=B1);\n"
+    "  subcircuit CHILD X2 (UNUSED=N2,A=A2,B=B2);\n"
+    "end;\n"
+    "circuit CHILD (UNUSED=N,A=A,B=B);\n"
+    "  device RES R1 (A=A,B=B) (R=1);\n"
+    "end;\n"
+  );
+
+  nl.purge ();
+
+  EXPECT_EQ (nl.to_string (),
+    "circuit TOP ();\n"
+    "  subcircuit CHILD X1 (A=A1,B=B1);\n"
+    "  subcircuit CHILD X2 (A=A2,B=B2);\n"
+    "end;\n"
+    "circuit CHILD (A=A,B=B);\n"
+    "  device RES R1 (A=A,B=B) (R=1,L=0,W=0,A=0,P=0);\n"
+    "end;\n"
+  );
+}

@@ -1142,6 +1142,17 @@ static bool can_resolve_crossing_by_flipping (const db::DEdge &de, const plc::Ed
   return (de.side_of (*edge->left ()->opposite (edge)) * de.side_of (*edge->right ()->opposite (edge)) >= 0);
 }
 
+static plc::Vertex *positive_vertex (const db::DEdge &de, plc::Edge *edge)
+{
+  if (de.side_of (*edge->v1 ()) > 0) {
+    tl_assert (de.side_of (*edge->v2 ()) < 0);
+    return edge->v1 ();
+  } else {
+    tl_assert (de.side_of (*edge->v2 ()) > 0);
+    return edge->v2 ();
+  }
+}
+
 std::vector<Edge *>
 Triangulation::ensure_edge_inner (Vertex *from, Vertex *to)
 {
@@ -1153,88 +1164,180 @@ Triangulation::ensure_edge_inner (Vertex *from, Vertex *to)
     return result;
   }
 
-  auto crossed_edges = search_edges_crossing (from, to);
-
   db::DEdge dedge (*from , *to);
 
-  bool repeat = true;
-  while (repeat) {
+  auto crossed_edges = search_edges_crossing (from, to);
+  decltype (crossed_edges) touching_edges;
 
-    repeat = false;
+  for (auto e = crossed_edges.begin (); e != crossed_edges.end (); ++e) {
+    if (is_touching (dedge, (*e)->edge ())) {
+      touching_edges.push_back (*e);
+    }
+  }
 
-    //  solve as many edges as possible by flipping
-    decltype (crossed_edges) ce;
-    ce.swap (crossed_edges);
-    for (auto e = ce.begin (); e != ce.end (); ++e) {
+  if (touching_edges.empty ()) {
 
-      if (! is_touching (dedge, (*e)->edge ()) && can_resolve_crossing_by_flipping (dedge, *e)) {
+    //  We only have edges crossing the target edge
 
-        //  can be solved by flipping
-        Edge *res = flip (*e).second;
+    size_t ncrossed = crossed_edges.size();
+    int pass = -1;
 
-        if (res->has_vertex (from) && res->has_vertex (to)) {
-          //  this can only work if we have resolved all crossings by flipping
-          tl_assert (crossed_edges.empty ());
-          std::vector<Edge *> result;
-          result.push_back (res);
-          return result;
+    while (true) {
+
+      ++pass;
+
+      //  First, remove all edges that can be flipped and will remove the
+      //  edge from the crossing ones.
+
+      decltype (crossed_edges) ce;
+
+      bool repeat = true;
+      while (repeat) {
+
+        repeat = false;
+
+        //  TODO: In the worst case performance degrades to one elimination per pass :(
+        ce.swap (crossed_edges);
+        crossed_edges.clear ();
+
+        for (auto e = ce.begin (); e != ce.end (); ++e) {
+
+          if (can_resolve_crossing_by_flipping (dedge, *e)) {
+
+            //  can be solved by flipping
+            Edge *res = flip (*e).second;
+
+            if (res->has_vertex (from) && res->has_vertex (to)) {
+              //  we're done: nothing must be left
+              tl_assert (crossed_edges.empty ());
+              tl_assert (++e == ce.end ());
+              std::vector<Edge *> result;
+              result.push_back (res);
+              return result;
+            }
+
+            repeat = true;
+
+          } else {
+            crossed_edges.push_back (*e);
+          }
+
         }
 
-        //  need to keep the edge as it is still touching the cut line
-        if (is_touching (dedge, res->edge ()) && ! res->has_vertex (from) && ! res->has_vertex (to)) {
-          crossed_edges.push_back (res);
-        }
-
-        //  after a modification try to flip more edges
-        repeat = true;
-
-      } else {
-        crossed_edges.push_back (*e);
       }
 
+      if (pass > 0) {
+        //  we need to make progress
+        tl_assert (crossed_edges.size () < ncrossed);
+      }
+
+      ncrossed = crossed_edges.size ();
+
+      //  All easy cases are done. Now we look for a convex corner of
+      //  the crossed triangle envelope. Multiple crossing edges
+      //  lead to that vertex. We check the positive side of the edge.
+      //  From the set of edges leading to such a convex vertex,
+      //  either the first or last needs to be flippable. That is
+      //  because we filtered out the simple cases (proof to be done).
+      //  We can basically eliminate all except the last edge
+      //  which must be flippable (proof also to be done).
+
+      plc::Vertex *prev_vertex = from;
+      bool any_convex = false;
+
+      for (auto e = crossed_edges.begin (); e != crossed_edges.end (); ) {
+
+        plc::Vertex *pv = positive_vertex (dedge, *e);
+
+        size_t begin_edge_index = e - crossed_edges.begin ();
+        size_t end_edge_index = begin_edge_index + 1;
+        while (++e != crossed_edges.end () && pv == positive_vertex (dedge, *e)) {
+          ++end_edge_index;
+        }
+
+        plc::Vertex *next_vertex = (e == crossed_edges.end () ? to : positive_vertex (dedge, *e));
+
+        if (prev_vertex && db::DEdge (*prev_vertex, *pv).side_of (*next_vertex) < 0) {
+
+          //  convex corner
+          any_convex = true;
+
+          //  because we eliminated the easy cases before
+          tl_assert (end_edge_index - begin_edge_index > size_t (1));
+
+          while (end_edge_index - begin_edge_index > size_t (1)) {
+
+            size_t flip_index;
+            if (crossed_edges [begin_edge_index]->can_flip ()) {
+              flip_index = begin_edge_index++;
+            } else if (crossed_edges [end_edge_index - 1]->can_flip ()) {
+              flip_index = --end_edge_index;
+            } else {
+              tl_assert (false);
+            }
+
+            plc::Edge *to_flip = crossed_edges [flip_index];
+            crossed_edges [flip_index] = flip (to_flip).second;
+
+          }
+
+          //  NOTE: we have to skip the next vertex as by flipping
+          //  we potentially add edges to it that do not satisfy the
+          //  preconditions for the above algorithm.
+          prev_vertex = 0;
+
+        } else {
+          prev_vertex = pv;
+        }
+
+      }
+
+      //  one vertex must be convex
+      tl_assert (any_convex);
+
     }
 
-  }
-
-  tl_assert (! crossed_edges.empty ());
-
-  //  here we have only edges touching our new edge - these
-  //  are resolved by generating two or more edges connecting
-  //  the vertexes.
-
-  std::vector<Edge *> result;
-
-  //  split edge close to center
-  db::DPoint split_point;
-  Edge *split_edge = 0;
-  double d = -1.0;
-  double l_half = 0.25 * (*to - *from).sq_length ();
-  for (auto e = crossed_edges.begin (); e != crossed_edges.end (); ++e) {
-    db::DPoint p = (*e)->intersection_point (dedge);
-    double dp = fabs ((p - *from).sq_length () - l_half);
-    if (d < 0.0 || dp < d) {
-      d = dp;
-      split_point = p;
-      split_edge = *e;
-    }
-  }
-
-  Vertex *split_vertex;
-  if (dedge.side_of (*split_edge->v1 ()) == 0) {
-    split_vertex = split_edge->v1 ();
-  } else if (dedge.side_of (*split_edge->v2 ()) == 0) {
-    split_vertex = split_edge->v2 ();
   } else {
-    //  NOTE: this should never happen as all remaining crossing edges are touching our new edge
-    split_vertex = insert_point (split_point);
+
+    //  here we deal only with edges touching our new edge - these
+    //  are resolved by generating two or more edges connecting
+    //  the vertexes.
+
+    std::vector<Edge *> result;
+
+    //  split edge close to center
+    db::DPoint split_point;
+    Edge *split_edge = 0;
+    double d = -1.0;
+    double l_half = 0.25 * (*to - *from).sq_length ();
+    for (auto e = touching_edges.begin (); e != touching_edges.end (); ++e) {
+      db::DPoint p = (*e)->intersection_point (dedge);
+      double dp = fabs ((p - *from).sq_length () - l_half);
+      if (d < 0.0 || dp < d) {
+        d = dp;
+        split_point = p;
+        split_edge = *e;
+      }
+    }
+
+    Vertex *split_vertex;
+    if (dedge.side_of (*split_edge->v1 ()) == 0) {
+      split_vertex = split_edge->v1 ();
+    } else if (dedge.side_of (*split_edge->v2 ()) == 0) {
+      split_vertex = split_edge->v2 ();
+    } else {
+      //  NOTE: this should never happen as all remaining crossing edges are touching our new edge
+      split_vertex = insert_point (split_point);
+    }
+
+    result = ensure_edge_inner (from, split_vertex);
+
+    auto result2 = ensure_edge_inner (split_vertex, to);
+    result.insert (result.end (), result2.begin (), result2.end ());
+
+    return result;
+
   }
-
-  result = ensure_edge_inner (from, split_vertex);
-
-  auto result2 = ensure_edge_inner (split_vertex, to);
-  result.insert (result.end (), result2.begin (), result2.end ());
-
-  return result;
 }
 
 std::vector<Edge *>

@@ -1353,3 +1353,47 @@ TEST(triangulate_issue_2443)
     EXPECT_LE (plc.num_polygons (), size_t (1430));
   }
 }
+
+void run_basic_triangulation_test (tl::TestBase *_this, const std::vector<db::Point> &contour, double dbu, const std::string &res)
+{
+  db::Polygon poly;
+  poly.assign_hull (contour.begin (), contour.end ());
+
+  db::plc::TriangulationParameters param;
+  param.min_b = 0.0;
+  param.max_area = 0.0;
+
+  db::plc::Graph plc;
+  TestableTriangulation tri (&plc);
+  db::CplxTrans trans = db::DCplxTrans (dbu) * db::CplxTrans (db::Trans (db::Point () - poly.box ().center ()));
+  tri.triangulate (trans * poly, param);
+
+  //  for debugging:
+  //  plc.dump ("debug.gds");
+
+  for (auto t = plc.begin (); t != plc.end (); ++t) {
+    EXPECT_GE (t->b (), param.min_b);
+  }
+
+  EXPECT_GE (plc.num_polygons (), size_t (5));
+  EXPECT_EQ (plc.to_string (), res);
+
+  double a = 0;
+  for (auto t = plc.begin (); t != plc.end (); ++t) {
+    a += t->area () / (dbu * dbu);
+  }
+  EXPECT_EQ (tl::to_string (double (poly.area2 ()) * 0.5), tl::to_string (a));
+}
+
+TEST(triangulate_issue_2575)
+{
+  std::vector<db::Point> contour = { { 0, 0 }, { 3, 54 }, { 77, 54 }, { 83, 71 }, { 83, 54 }, { 170, 54 }, { 3, 48 }, { 3, 41 } };
+  run_basic_triangulation_test (_this, contour, 0.001,
+    "((-0.002, 0.019), (-0.008, 0.019), (-0.002, 0.036)), "
+    "((-0.082, 0.019), (-0.008, 0.019), (-0.082, 0.013)), "
+    "((-0.082, 0.013), (-0.082, 0.006), (-0.085, -0.035)), "
+    "((-0.082, 0.019), (-0.082, 0.013), (-0.085, -0.035)), "
+    "((-0.002, 0.019), (-0.082, 0.013), (-0.008, 0.019)), "
+    "((-0.082, 0.013), (-0.002, 0.019), (0.085, 0.019))"
+  );
+}

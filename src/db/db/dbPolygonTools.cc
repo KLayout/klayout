@@ -2710,14 +2710,17 @@ template <class P>
 bool
 is_convex_helper (const P &p)
 {
+  typedef typename P::coord_type coord_type;
+  typedef db::edge<coord_type> edge_type;
+
   size_t n = p.hull ().size ();
   if (n < 4) {
     return true;
   }
 
   for (size_t i = 0; i < n; ++i) {
-    db::Edge ep (p.hull ()[(i + n - 1) % n], p.hull ()[i]);
-    db::Edge ec (p.hull ()[i], p.hull ()[(i + 1) % n]);
+    edge_type ep (p.hull ()[(i + n - 1) % n], p.hull ()[i]);
+    edge_type ec (p.hull ()[i], p.hull ()[(i + 1) % n]);
     if (db::vprod_sign (ep, ec) > 0) {
       return false;
     }
@@ -2734,6 +2737,22 @@ is_convex (const db::SimplePolygon &p)
 
 bool
 is_convex (const db::Polygon &p)
+{
+  if (p.holes () > 0) {
+    return false;
+  } else {
+    return is_convex_helper (p);
+  }
+}
+
+bool
+is_convex (const db::DSimplePolygon &p)
+{
+  return is_convex_helper (p);
+}
+
+bool
+is_convex (const db::DPolygon &p)
 {
   if (p.holes () > 0) {
     return false;

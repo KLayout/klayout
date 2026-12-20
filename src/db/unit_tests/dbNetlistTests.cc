@@ -2197,3 +2197,36 @@ TEST(28_EliminateShortedDevices)
     "end;\n"
   );
 }
+
+TEST(29_issue2585)
+{
+  db::Netlist nl;
+
+  db::Circuit *acircuit = new db::Circuit ();
+  acircuit->set_name ("A");
+  nl.add_circuit (acircuit);
+
+  db::Net *nnet = new db::Net ();
+  acircuit->add_net (nnet);
+  db::Pin &ppin = acircuit->add_pin ("P");
+  acircuit->connect_pin (ppin.id (), nnet);
+
+  db::Circuit *topcircuit = new db::Circuit ();
+  topcircuit->set_name ("TOP");
+  nl.add_circuit (topcircuit);
+
+  db::SubCircuit *x1sc = new db::SubCircuit (acircuit, "X1");
+  topcircuit->add_subcircuit (x1sc);
+
+  EXPECT_EQ (nl.to_string (),
+    "circuit A (P=$0);\n"
+    "end;\n"
+    "circuit TOP ();\n"
+    "  subcircuit A X1 (P=(null));\n"
+    "end;\n"
+  );
+
+  nl.purge ();
+
+  EXPECT_EQ (nl.to_string (), "");
+}

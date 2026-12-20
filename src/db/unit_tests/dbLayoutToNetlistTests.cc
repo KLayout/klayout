@@ -135,10 +135,14 @@ TEST(0_Basic)
   EXPECT_EQ (l2n.internal_layout ()->is_valid_layer (0), true);
   EXPECT_EQ (l2n.name (0u), "l1");
 
-  EXPECT_EQ (l2n.layer_by_index (1) == 0, true);
-  EXPECT_EQ (l2n.layer_by_name ("l2") == 0, true);
+  std::unique_ptr<db::Region> reg_copy;
 
-  std::unique_ptr<db::Region> reg_copy (l2n.layer_by_name ("l1"));
+  reg_copy.reset (l2n.layer_by_index (1));
+  EXPECT_EQ (reg_copy.get () == 0, true);
+  reg_copy.reset (l2n.layer_by_name ("l2"));
+  EXPECT_EQ (reg_copy.get () == 0, true);
+
+  reg_copy.reset (l2n.layer_by_name ("l1"));
   EXPECT_EQ (reg_copy.get () != 0, true);
   EXPECT_EQ (l2n.name (*reg_copy), "l1");
   EXPECT_EQ (l2n.layer_of (*reg_copy), 0u);

@@ -453,7 +453,10 @@ ConvexDecomposition::hertel_mehlhorn_decomposition (Triangulation &tris, const C
   std::set<size_t> left_triangles;
   for (auto it = mp_graph->begin (); it != mp_graph->end (); ++it) {
     if (! it->is_outside ()) {
-      left_triangles.insert (p2id.to_id (it.operator-> ()));
+      auto id = p2id.insert (it.operator-> ());
+      if (id.second) {
+        left_triangles.insert (id.first);
+      }
     }
   }
 
@@ -470,22 +473,24 @@ ConvexDecomposition::hertel_mehlhorn_decomposition (Triangulation &tris, const C
     internal_vertexes.push_back (std::set<size_t> ());
     std::set<size_t> &ivs = internal_vertexes.back ();
 
-    const Polygon *tri = p2id.from_id (*left_triangles.begin ());
-    std::vector<const Polygon *> queue, next_queue;
-    queue.push_back (tri);
+    std::vector<size_t> queue, next_queue;
+    queue.push_back (*left_triangles.begin ());
 
     while (! queue.empty ()) {
 
       next_queue.clear ();
 
-      for (auto q = queue.begin (); q != queue.end (); ++q) {
+      for (auto qid = queue.begin (); qid != queue.end (); ++qid) {
 
-        left_triangles.erase (p2id.to_id (*q));
+        left_triangles.erase (*qid);
 
         for (unsigned int i = 0; i < 3; ++i) {
 
-          const Edge *e = (*q)->edge (i);
-          const Polygon *qq = e->other (*q);
+          const Polygon *q = p2id.from_id (*qid);
+          const Edge *e = q->edge (i);
+          const Polygon *qq = e->other (q);
+
+          size_t qqid = p2id.to_id (qq);
 
           if (e->v1 ()->is_precious ()) {
             ivs.insert (v2id.to_id (e->v1 ()));
@@ -496,9 +501,10 @@ ConvexDecomposition::hertel_mehlhorn_decomposition (Triangulation &tris, const C
 
           if (! qq || qq->is_outside () || essential_edges.find (e) != essential_edges.end ()) {
             edges.insert (e2id.to_id (const_cast<Edge *> (e)));  //  TODO: ugly const_cast
-          } else if (left_triangles.find (p2id.to_id (qq)) != left_triangles.end ()) {
-            next_queue.push_back (qq);
+          } else if (left_triangles.find (qqid) != left_triangles.end ()) {
+            next_queue.push_back (qqid);
           }
+
         }
 
       }

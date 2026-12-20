@@ -1354,14 +1354,11 @@ TEST(triangulate_issue_2443)
   }
 }
 
-void run_basic_triangulation_test (tl::TestBase *_this, const std::vector<db::Point> &contour, double dbu, const std::string &res)
+void run_basic_triangulation_test (tl::TestBase *_this, const db::Polygon &poly, double dbu, const std::string &res, double min_b = 0.0, double max_area = 0.0)
 {
-  db::Polygon poly;
-  poly.assign_hull (contour.begin (), contour.end ());
-
   db::plc::TriangulationParameters param;
-  param.min_b = 0.0;
-  param.max_area = 0.0;
+  param.min_b = min_b;
+  param.max_area = max_area;
 
   db::plc::Graph plc;
   TestableTriangulation tri (&plc);
@@ -1376,13 +1373,22 @@ void run_basic_triangulation_test (tl::TestBase *_this, const std::vector<db::Po
   }
 
   EXPECT_GE (plc.num_polygons (), size_t (5));
-  EXPECT_EQ (plc.to_string (), res);
+  if (! res.empty ()) {
+    EXPECT_EQ (plc.to_string (), res);
+  }
 
   double a = 0;
   for (auto t = plc.begin (); t != plc.end (); ++t) {
     a += t->area () / (dbu * dbu);
   }
   EXPECT_EQ (tl::to_string (double (poly.area2 ()) * 0.5), tl::to_string (a));
+}
+
+void run_basic_triangulation_test (tl::TestBase *_this, const std::vector<db::Point> &contour, double dbu, const std::string &res, double min_b = 0.0, double max_area = 0.0)
+{
+  db::Polygon poly;
+  poly.assign_hull (contour.begin (), contour.end ());
+  run_basic_triangulation_test (_this, poly, dbu, res, min_b, max_area);
 }
 
 TEST(triangulate_issue_2575)
@@ -1397,3 +1403,15 @@ TEST(triangulate_issue_2575)
     "((-0.082, 0.013), (-0.002, 0.019), (0.085, 0.019))"
   );
 }
+
+TEST(triangulate_issue_2575b)
+{
+  std::vector<db::Point> hull = { { 0, -15 }, { -5, 0 }, { 0, 15 }, { 5, 0 } };
+  std::vector<db::Point> hole = { { 0, -14 }, { 4, 0 }, { 0, 14 }, { -4, 0 } };
+  db::Polygon poly;
+  poly.assign_hull (hull.begin (), hull.end ());
+  poly.insert_hole (hole.begin (), hole.end ());
+
+  run_basic_triangulation_test (_this, poly, 1.0, "", 0.5);
+}
+

@@ -398,6 +398,16 @@ Triangulation::find_closest_edge (const db::DPoint &p, Vertex *vstart, bool insi
 
     }
 
+    //  If looking inside only, stop if the closest edge is a segment setting
+    //  between the target point and the start point on the line of sight -
+    //  this means we've hit a pocket or boundary and we don't want to cross that.
+    if (inside_only && edge && edge->is_segment ()) {
+      db::DEdge dedge = edge->edge ();
+      if (dedge.side_of (p) * dedge.side_of (*vstart) < 0) {
+        break;
+      }
+    }
+
     ++m_hops;
 
     v = vnext;

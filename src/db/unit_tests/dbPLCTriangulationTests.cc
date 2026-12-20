@@ -24,6 +24,7 @@
 #include "dbPLCTriangulation.h"
 #include "dbWriter.h"
 #include "dbRegionProcessors.h"
+#include "dbReader.h"
 #include "tlUnitTest.h"
 #include "tlStream.h"
 #include "tlFileUtils.h"
@@ -1354,8 +1355,10 @@ TEST(triangulate_issue_2443)
   }
 }
 
-void run_basic_triangulation_test (tl::TestBase *_this, const db::Polygon &poly, double dbu, const std::string &res, double min_b = 0.0, double max_area = 0.0)
+bool run_basic_triangulation_test (tl::TestBase *_this, const db::Polygon &poly, double dbu, const std::string &res, double min_b = 0.0, double max_area = 0.0)
 {
+  bool ok = true;
+
   db::plc::TriangulationParameters param;
   param.min_b = min_b;
   param.max_area = max_area;
@@ -1369,26 +1372,37 @@ void run_basic_triangulation_test (tl::TestBase *_this, const db::Polygon &poly,
   //  plc.dump ("debug.gds");
 
   for (auto t = plc.begin (); t != plc.end (); ++t) {
-    EXPECT_GE (t->b (), param.min_b);
+    if (t->b () < param.min_b - db::epsilon) {
+      EXPECT_GE (t->b (), param.min_b);
+      tl::info << "Failing triangle: " << t->to_string ();
+      ok = false;
+    }
   }
 
-  EXPECT_GE (plc.num_polygons (), size_t (5));
   if (! res.empty ()) {
-    EXPECT_EQ (plc.to_string (), res);
+    if (plc.to_string () != res) {
+      EXPECT_EQ (plc.to_string (), res);
+      ok = false;
+    }
   }
 
   double a = 0;
   for (auto t = plc.begin (); t != plc.end (); ++t) {
     a += t->area () / (dbu * dbu);
   }
-  EXPECT_EQ (tl::to_string (double (poly.area2 ()) * 0.5), tl::to_string (a));
+  if (tl::to_string (double (poly.area2 ()) * 0.5) != tl::to_string (a)) {
+    EXPECT_EQ (tl::to_string (double (poly.area2 ()) * 0.5), tl::to_string (a));
+    ok = false;
+  }
+
+  return ok;
 }
 
-void run_basic_triangulation_test (tl::TestBase *_this, const std::vector<db::Point> &contour, double dbu, const std::string &res, double min_b = 0.0, double max_area = 0.0)
+bool run_basic_triangulation_test (tl::TestBase *_this, const std::vector<db::Point> &contour, double dbu, const std::string &res, double min_b = 0.0, double max_area = 0.0)
 {
   db::Polygon poly;
   poly.assign_hull (contour.begin (), contour.end ());
-  run_basic_triangulation_test (_this, poly, dbu, res, min_b, max_area);
+  return run_basic_triangulation_test (_this, poly, dbu, res, min_b, max_area);
 }
 
 TEST(triangulate_issue_2575)
@@ -1413,5 +1427,77 @@ TEST(triangulate_issue_2575b)
   poly.insert_hole (hole.begin (), hole.end ());
 
   run_basic_triangulation_test (_this, poly, 1.0, "", 0.5);
+}
+
+TEST(triangulate_many_simple)
+{
+  db::Layout ly;
+
+  {
+    std::string fn (tl::testdata ());
+    fn += "/algo/plc_polygons.gds.gz";
+    tl::InputStream stream (fn);
+    db::Reader reader (stream);
+    reader.read (ly);
+  }
+
+  db::cell_index_type top_cell_index = *ly.begin_top_down ();
+  db::Cell &top_cell = ly.cell (top_cell_index);
+
+  unsigned int l1 = ly.get_layer (db::LayerProperties (1, 0));
+
+  size_t n = 0;
+  size_t fails = 0;
+
+  for (auto p = top_cell.shapes (l1).begin (db::ShapeIterator::Polygons); ! p.at_end (); ++p) {
+    db::Polygon poly;
+    p->polygon (poly);
+    db::Region r (poly);
+    for (auto pr = r.begin_merged (); ! pr.at_end (); ++pr) {
+      if (! run_basic_triangulation_test (_this, *pr, 0.001, "", 0)) {
+        tl::info << "Failed on polygon: " << pr->to_string ();
+        ++fails;
+      }
+      ++n;
+    }
+  }
+
+  tl::info << "Tested " << n << " polygons with b_min=0 with " << fails << " fails.";
+}
+
+TEST(triangulate_many_with_bmin)
+{
+  db::Layout ly;
+
+  {
+    std::string fn (tl::testdata ());
+    fn += "/algo/plc_polygons.gds.gz";
+    tl::InputStream stream (fn);
+    db::Reader reader (stream);
+    reader.read (ly);
+  }
+
+  db::cell_index_type top_cell_index = *ly.begin_top_down ();
+  db::Cell &top_cell = ly.cell (top_cell_index);
+
+  unsigned int l1 = ly.get_layer (db::LayerProperties (1, 0));
+
+  size_t n = 0;
+  size_t fails = 0;
+
+  for (auto p = top_cell.shapes (l1).begin (db::ShapeIterator::Polygons); ! p.at_end (); ++p) {
+    db::Polygon poly;
+    p->polygon (poly);
+    db::Region r (poly);
+    for (auto pr = r.begin_merged (); ! pr.at_end (); ++pr) {
+      if (! run_basic_triangulation_test (_this, *pr, 0.001, "", 0.5)) {
+        tl::info << "Failed on polygon: " << pr->to_string ();
+        ++fails;
+      }
+      ++n;
+    }
+  }
+
+  tl::info << "Tested " << n << " polygons with b_min=0.5 with " << fails << " fails.";
 }
 

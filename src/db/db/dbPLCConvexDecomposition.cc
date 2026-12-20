@@ -30,6 +30,7 @@
 #include <memory>
 #include <vector>
 #include <map>
+#include <cmath>
 
 // #define DEBUG_DUMP_ESSENTIAL_EDGES
 
@@ -87,13 +88,12 @@ struct equal_compare_func
   }
 };
 
-Edge *find_outgoing_segment (Vertex *vertex, Edge *incoming, int &vp_max_sign)
+static Edge *find_outgoing_segment (Vertex *vertex, Edge *incoming, int &a_max_sign)
 {
   Vertex *vfrom = incoming->other (vertex);
   db::DEdge e1 (*vfrom, *vertex);
 
-  double vp_max = 0.0;
-  vp_max_sign = 0;
+  double a_max = 0.0;
   Edge *outgoing = 0;
 
   //  Look for the outgoing edge. We pick the one which bends "most", favoring
@@ -107,13 +107,15 @@ Edge *find_outgoing_segment (Vertex *vertex, Edge *incoming, int &vp_max_sign)
 
       Vertex *v = en->other (vertex);
       db::DEdge e2 (*vertex, *v);
-      double vp = double (db::vprod (e1, e2)) / (e1.double_length () * e2.double_length ());
 
-      //  vp > 0: concave, vp < 0: convex
+      double a = atan2 (db::vprod (e1, e2), db::sprod (e1, e2));
 
-      if (! outgoing || vp > vp_max) {
-        vp_max_sign = db::vprod_sign (e1, e2);
-        vp_max = vp;
+      //  a > 0: concave, a < 0: convex, a == 0: collinear
+
+      if (! outgoing || a > a_max) {
+        a_max = a;
+        //  transfer sign of a into a_max_sign -> 1 (concave), -1 (convex), 0 (collinear)
+        a_max_sign = (a < -db::epsilon ? -1 : (a > db::epsilon ? 1 : 0));
         outgoing = en;
       }
 
@@ -152,15 +154,34 @@ ConvexDecomposition::collect_concave_vertexes (std::vector<ConcaveCorner> &conca
 
     do {
 
+      tl_assert (left.find (segment) != left.end ());
       left.erase (segment);
 
       Edge *prev_segment = segment;
 
-      int vp_sign = 0;
-      segment = find_outgoing_segment (vto, prev_segment, vp_sign);
+      int a_sign = 0;
+      segment = find_outgoing_segment (vto, prev_segment, a_sign);
 
-      if (vp_sign > 0) {
-        concave_vertexes.push_back (ConcaveCorner (vto, prev_segment, segment));
+      if (a_sign > 0) {
+
+        //  check if the convex corner is a valid one
+        const Edge *e = prev_segment;
+        while (e && e != segment) {
+          const Polygon *t = e->v2 () == vto ? e->right () : e->left ();
+          if (! t) {
+            //  this is an indication for a self-touching polygon
+            //  (e.g. "hourglass" configuration) and we don't include this
+            //  vertex here.
+            e = 0;
+          } else {
+            e = t->next_edge (e, vto);
+          }
+        }
+
+        if (e) {
+          concave_vertexes.push_back (ConcaveCorner (vto, prev_segment, segment));
+        }
+
       }
 
       vto = segment->other (vto);
@@ -313,7 +334,7 @@ ConvexDecomposition::hertel_mehlhorn_decomposition (Triangulation &tris, const C
       while (e) {
 
         const Polygon *t = e->v2 () == v0 ? e->right () : e->left ();
-        tl_assert (t != 0);
+        tl_assert (t != 0);  //  we eliminated false convex corners (self-touching polygons) before
 
         const Edge *en = t->next_edge (e, v0);
         tl_assert (en != 0);

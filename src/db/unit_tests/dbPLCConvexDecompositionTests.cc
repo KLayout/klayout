@@ -519,3 +519,13 @@ TEST(decompose_many_with_both_bmin_and_segments)
 
   tl::info << "Tested " << n << " polygons with b_min=0.5/with segments with " << fails << " fails.";
 }
+
+TEST(self_touching)
+{
+  db::Polygon p;
+  tl::Extractor ex ("(2,0;2,5;6,2;2,3;8,0)");
+  ex.read (p);
+
+  run_basic_decomposition_test (_this, p, 0.001, "((0.002, 0), (0.002, 0.003), (0.008, 0)), ((0.002, 0.003), (0.002, 0.005), (0.006, 0.002))", false, 0.0);
+  run_basic_decomposition_test (_this, p, 0.001, "((0.002, 0), (0.002, 0.003), (0.008, 0)), ((0.002, 0.003), (0.002, 0.005), (0.006, 0.002))", true, 0.0);
+}

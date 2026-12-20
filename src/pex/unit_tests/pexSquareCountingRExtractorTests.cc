@@ -245,3 +245,34 @@ TEST(issue_2102)
     "R V0(0,0.525;0,0.525) V1(-0.085,-0.61;-0.085,-0.61) 7.89600487195"          //  was crashing before
   )
 }
+
+TEST(issue_2584)
+{
+  int iters = 10000;
+
+  for (int i = 0; i < iters; ++i) {
+
+    std::vector<db::Point> contour = { { 0, 0 }, { 0, 2000 }, { 200, 2000 }, { 200, 300 }, { 700, 300 }, { 700, 100 }, { 200, 100 }, { 200, 0 } };
+
+    db::Polygon poly;
+    poly.assign_hull (contour.begin (), contour.end ());
+
+    double dbu = 0.001;
+
+    pex::RNetwork rn;
+    pex::SquareCountingRExtractor rex (dbu);
+
+    std::vector<db::Point> vertex_ports;
+    vertex_ports.push_back (db::Point (100, 200));
+
+    std::vector<db::Polygon> polygon_ports;
+    polygon_ports.push_back (db::Polygon (db::Box (100, 100, 200, 280)));
+
+    rex.extract (poly, vertex_ports, polygon_ports, rn);
+
+    EXPECT_EQ (network2s (rn),
+      "R P0(0.1,0.1;0.2,0.28) V0(0.1,0.1;0.2,0.3) 0"
+    )
+  }
+}
+

@@ -25,6 +25,7 @@
 #include "dbPLCTriangulation.h"
 #include "tlLog.h"
 #include "tlTimer.h"
+#include "tlPointerToId.h"
 
 #include <set>
 #include <memory>
@@ -321,7 +322,8 @@ ConvexDecomposition::hertel_mehlhorn_decomposition (Triangulation &tris, const C
     angles_and_edges_list angles_and_edges;
     std::vector<angles_and_edges_list::iterator> sorted_edges;
 
-    std::unordered_set<const Vertex *> new_inner_vertexes;
+    std::unordered_set<const Vertex *> new_inner_vertexes_seen;
+    std::vector<const Vertex *> new_inner_vertexes;
 
     for (auto cc = concave_vertexes.begin (); cc != concave_vertexes.end (); ++cc) {
 
@@ -378,10 +380,14 @@ ConvexDecomposition::hertel_mehlhorn_decomposition (Triangulation &tris, const C
           //  have a segment attached. Below we will turn them into new concave "corners" and
           //  continue deriving essential edges from there.
           if (i->second->v1 ()->is_inside () && concave_vertexes_seen.find (i->second->v1 ()) == concave_vertexes_seen.end ()) {
-            new_inner_vertexes.insert (i->second->v1 ());
+            if (new_inner_vertexes_seen.insert (i->second->v1 ()).second) {
+              new_inner_vertexes.push_back (i->second->v1 ());
+            }
           }
           if (i->second->v2 ()->is_inside () && concave_vertexes_seen.find (i->second->v2 ()) == concave_vertexes_seen.end ()) {
-            new_inner_vertexes.insert (i->second->v2 ());
+            if (new_inner_vertexes_seen.insert (i->second->v2 ()).second) {
+              new_inner_vertexes.push_back (i->second->v2 ());
+            }
           }
         }
       }
@@ -443,25 +449,28 @@ ConvexDecomposition::hertel_mehlhorn_decomposition (Triangulation &tris, const C
 
   //  Combine triangles, but don't cross essential edges
 
-  std::unordered_set<const Polygon *> left_triangles;
+  tl::pointer_to_id<const Polygon> p2id;
+  std::set<size_t> left_triangles;
   for (auto it = mp_graph->begin (); it != mp_graph->end (); ++it) {
     if (! it->is_outside ()) {
-      left_triangles.insert (it.operator-> ());
+      left_triangles.insert (p2id.to_id (it.operator-> ()));
     }
   }
 
-  std::list<std::unordered_set<Edge *> > polygons;
-  std::list<std::unordered_set<Vertex *> > internal_vertexes;
+  tl::pointer_to_id<const Edge> e2id;
+  tl::pointer_to_id<const Vertex> v2id;
+  std::list<std::set<size_t> > polygons;
+  std::list<std::set<size_t> > internal_vertexes;
 
   while (! left_triangles.empty ()) {
 
-    polygons.push_back (std::unordered_set<Edge *> ());
-    std::unordered_set<Edge *> &edges = polygons.back ();
+    polygons.push_back (std::set<size_t> ());
+    std::set<size_t> &edges = polygons.back ();
 
-    internal_vertexes.push_back (std::unordered_set<Vertex *> ());
-    std::unordered_set<Vertex *> &ivs = internal_vertexes.back ();
+    internal_vertexes.push_back (std::set<size_t> ());
+    std::set<size_t> &ivs = internal_vertexes.back ();
 
-    const Polygon *tri = *left_triangles.begin ();
+    const Polygon *tri = p2id.from_id (*left_triangles.begin ());
     std::vector<const Polygon *> queue, next_queue;
     queue.push_back (tri);
 
@@ -471,7 +480,7 @@ ConvexDecomposition::hertel_mehlhorn_decomposition (Triangulation &tris, const C
 
       for (auto q = queue.begin (); q != queue.end (); ++q) {
 
-        left_triangles.erase (*q);
+        left_triangles.erase (p2id.to_id (*q));
 
         for (unsigned int i = 0; i < 3; ++i) {
 
@@ -479,15 +488,15 @@ ConvexDecomposition::hertel_mehlhorn_decomposition (Triangulation &tris, const C
           const Polygon *qq = e->other (*q);
 
           if (e->v1 ()->is_precious ()) {
-            ivs.insert (e->v1 ());
+            ivs.insert (v2id.to_id (e->v1 ()));
           }
           if (e->v2 ()->is_precious ()) {
-            ivs.insert (e->v2 ());
+            ivs.insert (v2id.to_id (e->v2 ()));
           }
 
           if (! qq || qq->is_outside () || essential_edges.find (e) != essential_edges.end ()) {
-            edges.insert (const_cast<Edge *> (e));  //  TODO: ugly const_cast
-          } else if (left_triangles.find (qq) != left_triangles.end ()) {
+            edges.insert (e2id.to_id (const_cast<Edge *> (e)));  //  TODO: ugly const_cast
+          } else if (left_triangles.find (p2id.to_id (qq)) != left_triangles.end ()) {
             next_queue.push_back (qq);
           }
         }
@@ -508,14 +517,26 @@ ConvexDecomposition::hertel_mehlhorn_decomposition (Triangulation &tris, const C
 
   //  create the polygons
 
+  std::vector<Edge *> ev;
+
+  tl_assert (polygons.size () == internal_vertexes.size ());
+
   auto iv = internal_vertexes.begin ();
-  for (auto p = polygons.begin (); p != polygons.end (); ++p) {
-    Polygon *poly = mp_graph->create_polygon (p->begin (), p->end ());
+  for (auto p = polygons.begin (); p != polygons.end (); ++p, ++iv) {
+
+    ev.clear ();
+    ev.reserve (p->size ());
+    for (auto eid = p->begin (); eid != p->end (); ++eid) {
+      ev.push_back (const_cast<Edge *> (e2id.from_id (*eid)));
+    }
+
+    Polygon *poly = mp_graph->create_polygon (ev.begin (), ev.end ());
+
     poly->reserve_internal_vertexes (iv->size ());
     for (auto i = iv->begin (); i != iv->end (); ++i) {
-      poly->add_internal_vertex (*i);
+      poly->add_internal_vertex (const_cast <Vertex *> (v2id.from_id (*i)));
     }
-    ++iv;
+
   }
 }
 

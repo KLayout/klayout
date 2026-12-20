@@ -34,6 +34,7 @@ SOURCES = \
   tlObjectTests.cc \
   tlOptionalTests.cc \
   tlPixelBufferTests.cc \
+  tlPointerToIdTests.cc \
   tlResourcesTests.cc \
   tlReuseVectorTests.cc \
   tlStableVectorTests.cc \

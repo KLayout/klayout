@@ -1597,10 +1597,38 @@ static bool is_skinny (const Polygon *tri, const TriangulationParameters &param)
   }
 }
 
+static bool min_edge_is_segment (const plc::Polygon *tri)
+{
+  double lmin = -1.0;
+  bool is_seg = false;
+
+  for (size_t i = 0; i < tri->size (); ++i) {
+
+    const plc::Edge *e = tri->edge (i);
+    double l = e->d ().length ();
+
+    if (lmin < 0 || l < lmin - db::epsilon) {
+      lmin = l;
+      is_seg = e->is_segment ();
+    } else if (l < lmin + db::epsilon) {
+      lmin = l;
+      if (! e->is_segment ()) {
+        //  on equal length, both min edges must be segments
+        is_seg = false;
+      }
+    }
+
+  }
+
+  return is_seg;
+}
+
 static bool is_invalid (const Polygon *tri, const TriangulationParameters &param)
 {
   if (is_skinny (tri, param)) {
-    return true;
+    //  skinny triangles constrained by two segments on their long sides can never by
+    //  fixed -> leave as is
+    return tri->num_segments () < 2 || min_edge_is_segment (tri);
   }
 
   double amax = param.max_area;

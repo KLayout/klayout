@@ -315,3 +315,52 @@ TEST(netex_2layer)
     "R V0.1(5.2,0.4;5.2,0.4) V0.2(0.3,-5.7;0.5,-5.5) 17.375"
   );
 }
+
+void run_issue_2575_test (tl::TestBase *_this, double angle, const std::string &res)
+{
+  //  a 10 um × 0.15 um strip rotated by degree, with a polygon port at each end
+  db::ICplxTrans t (1.0, angle, false, db::Vector ());
+  db::Polygon poly (db::Box (0, -75, 10000, 75));
+  db::Region strip (t * poly);
+
+  std::vector<db::Polygon> ports = {
+    t * db::Polygon (db::Box (0, -75, 75, 75)),
+    t * db::Polygon (db::Box (9925, -75, 10000, 75))
+  };
+
+  pex::RExtractorTech tech;
+  tech.skip_simplify = true;
+
+  pex::RExtractorTechConductor cond1;
+  cond1.layer = 0;
+  cond1.resistance = 1.0;
+  cond1.algorithm = pex::RExtractorTechConductor::Tesselation;
+  cond1.triangulation_min_b = 0.5;
+  tech.conductors.push_back (cond1);
+
+  pex::RNetwork network;
+  TestableRNetExtractor rex (0.001);
+
+  std::map<unsigned int, db::Region> geo = { { 0, db::Region (strip) } };
+  std::map<unsigned int, std::vector<db::Polygon> > polygon_ports = { { 0, ports } };
+
+  rex.extract (tech, geo, std::map<unsigned int, std::vector<db::Point> > (), polygon_ports, network);
+
+  EXPECT_EQ (network2s (network), res);
+}
+
+TEST(issue_2575a)
+{
+  run_issue_2575_test (_this, 1.0, "R P0(-0.001,-0.075;0.076,0.076) P1(9.922,0.098;10,0.25) 66.8026152658");
+}
+
+TEST(issue_2575b)
+{
+  run_issue_2575_test (_this, 45.0, "R P0(-0.053,-0.053;0.106,0.106) P1(6.965,6.965;7.124,7.124) 65.7075471698");
+}
+
+TEST(issue_2575c)
+{
+  run_issue_2575_test (_this, 0.0, "R P0(0,-0.075;0.075,0.075) P1(9.925,-0.075;10,0.075) 65.6666666667");
+}
+

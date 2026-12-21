@@ -1216,11 +1216,11 @@ LayoutToNetlist::create_layermap (db::Layout &target_layout, int ln) const
 
   std::set<unsigned int> layers_to_copy;
   const db::Connectivity &conn = connectivity ();
-  for (db::Connectivity::all_layer_iterator layer = conn.begin_layers (); layer != conn.end_layers (); ++layer) {
+  for (auto layer = conn.begin_layers (); layer != conn.end_layers (); ++layer) {
     layers_to_copy.insert (*layer);
   }
 
-  for (std::set<unsigned int>::const_iterator l = layers_to_copy.begin (); l != layers_to_copy.end (); ++l) {
+  for (auto l = layers_to_copy.begin (); l != layers_to_copy.end (); ++l) {
     const db::LayerProperties &lp = source_layout.get_properties (*l);
     if (! lp.is_null ()) {
       unsigned int tl = target_layout.insert_layer (lp);

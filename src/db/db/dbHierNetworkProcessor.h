@@ -33,6 +33,7 @@
 #include "tlEquivalenceClusters.h"
 #include "tlAssert.h"
 #include "tlSList.h"
+#include "tlSequentialSet.h"
 
 #include <map>
 #include <list>
@@ -60,11 +61,11 @@ class DeepLayer;
 class DB_PUBLIC Connectivity
 {
 public:
-  typedef std::set<unsigned int> all_layers_type;
+  typedef tl::sequential_set<unsigned int> all_layers_type;
   typedef all_layers_type::const_iterator all_layer_iterator;
-  typedef std::map<unsigned int, int> layers_type;
+  typedef tl::sequential_map<unsigned int, int> layers_type;
   typedef layers_type::const_iterator layer_iterator;
-  typedef std::map<unsigned int, int> global_nets_type;
+  typedef tl::sequential_map<unsigned int, int> global_nets_type;
   typedef global_nets_type::const_iterator global_nets_iterator;
 
   /**
@@ -260,6 +261,8 @@ private:
   std::vector<std::string> m_global_net_names;
   std::map<unsigned int, global_nets_type> m_global_connections;
   edge_connectivity_type m_ec;
+
+  void register_layer (unsigned int l);
 };
 
 /**

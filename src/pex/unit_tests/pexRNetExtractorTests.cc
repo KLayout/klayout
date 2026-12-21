@@ -364,3 +364,32 @@ TEST(issue_2575c)
   run_issue_2575_test (_this, 0.0, "R P0(0,-0.075;0.075,0.075) P1(9.925,-0.075;10,0.075) 65.6666666667");
 }
 
+TEST(issue_2575x)
+{
+  //  a 150 nm wide path zigzagging at ±45° in 2 µm steps: 2000 segments, no ports
+  std::vector<db::Point> ppts;
+  for (int i = 0; i < 2000; ++i) {
+    ppts.push_back (db::Point (i * 2000, (i % 2) * 2000));
+  }
+  db::Polygon poly = db::Path (ppts.begin (), ppts.end (), 150).polygon ();
+
+  pex::RExtractorTech tech;
+  tech.skip_simplify = true;
+
+  pex::RExtractorTechConductor cond1;
+  cond1.layer = 0;
+  cond1.resistance = 1.0;
+  cond1.algorithm = pex::RExtractorTechConductor::Tesselation;
+  cond1.triangulation_min_b = 0.5;
+  tech.conductors.push_back (cond1);
+
+  pex::RNetwork network;
+  TestableRNetExtractor rex (0.001);
+
+  std::map<unsigned int, std::vector<db::Point> > vertex_ports = { { 0, { ppts.front (), ppts.back () } } };
+
+  std::map<unsigned int, db::Region> geo = { { 0, db::Region (poly) } };
+  rex.extract (tech, geo, vertex_ports, std::map<unsigned int, std::vector<db::Polygon> > (), network);
+
+  EXPECT_EQ (network2s (network), "R V0(0,0;0,0) V1(3998,2;3998,2) 32279.3021446");
+}

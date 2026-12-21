@@ -1628,7 +1628,8 @@ static bool is_invalid (const Polygon *tri, const TriangulationParameters &param
   if (is_skinny (tri, param)) {
     //  skinny triangles constrained by two segments on their long sides can never by
     //  fixed -> leave as is
-    return tri->num_segments () < 2 || min_edge_is_segment (tri);
+    auto nseg = tri->num_segments ();
+    return nseg < 2 || (nseg == 2 && min_edge_is_segment (tri));
   }
 
   double amax = param.max_area;

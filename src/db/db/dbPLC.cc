@@ -551,8 +551,6 @@ Polygon::Polygon (Graph *graph, Edge *e1, Edge *e2, Edge *e3)
     std::swap (mp_v[2], mp_v[1]);
   } else if (s == 0) {
     //  Triangle is not orientable
-tl::info << "@@@ " << e1->to_string () << ", " << e2->to_string () << ", " << e3->to_string ();
-tl::info << "@@@ a=" << (*mp_v[2] - *mp_v[0]).to_string () << " x " << (*mp_v[1] - *mp_v[0]).to_string ();
     tl_assert (false);
   }
 

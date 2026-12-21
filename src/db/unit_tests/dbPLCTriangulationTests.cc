@@ -1429,6 +1429,25 @@ TEST(triangulate_issue_2575b)
   run_basic_triangulation_test (_this, poly, 1.0, "", 0.5);
 }
 
+TEST(triangulate_issue_2596)
+{
+  std::vector<db::Point> hull = { { 0, 75 }, { 10000, 84 }, { 75, 75 } };
+  db::Polygon poly;
+  poly.assign_hull (hull.begin (), hull.end ());
+
+  db::plc::TriangulationParameters param;
+  param.min_b = 0.5;
+
+  db::plc::Graph plc;
+  TestableTriangulation tri (&plc);
+  double dbu = 0.001;
+  db::CplxTrans trans = db::DCplxTrans (dbu) * db::CplxTrans (db::Trans (db::Point () - poly.box ().center ()));
+  tri.triangulate (trans * poly, param);
+
+  //  as the input is a triangle and it is skinny itself, we can't do anything here:
+  EXPECT_EQ (plc.to_string (), "((-5, -0.004), (5, 0.005), (-4.925, -0.004))");
+}
+
 TEST(triangulate_many_simple)
 {
   db::Layout ly;

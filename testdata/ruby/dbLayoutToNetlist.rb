@@ -281,10 +281,10 @@ END
 circuit TRANS ($1=$1,$2=$2,$3=$3);
 end;
 circuit INV2 (IN=IN,$2=$2,OUT=OUT,$4=$4,$5=$5);
-  subcircuit TRANS $1 ($1=$2,$2=$4,$3=IN);
-  subcircuit TRANS $2 ($1=$2,$2=$5,$3=IN);
-  subcircuit TRANS $3 ($1=$5,$2=OUT,$3=$2);
-  subcircuit TRANS $4 ($1=$4,$2=OUT,$3=$2);
+  subcircuit TRANS $1 ($1=$4,$2=$2,$3=IN);
+  subcircuit TRANS $2 ($1=$5,$2=$2,$3=IN);
+  subcircuit TRANS $3 ($1=OUT,$2=$5,$3=$2);
+  subcircuit TRANS $4 ($1=OUT,$2=$4,$3=$2);
 end;
 circuit RINGO ();
   subcircuit INV2 $1 (IN=$I18,$2=FB,OUT=OSC,$4=VSS,$5=VDD);

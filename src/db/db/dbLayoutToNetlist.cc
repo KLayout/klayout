@@ -291,6 +291,21 @@ void LayoutToNetlist::reset_extracted ()
   }
 }
 
+void LayoutToNetlist::register_layer_for_connection (const db::Region &l)
+{
+  reset_extracted ();
+
+  if (! is_persisted (l)) {
+    register_layer (l);
+  }
+
+  //  we need to keep a reference, so we can safely delete the region
+  db::DeepLayer dl = deep_layer_of (l);
+  m_dlrefs.insert (dl);
+
+  m_conn.register_layer (dl.layer ());
+}
+
 void LayoutToNetlist::connect (const db::Region &l)
 {
   reset_extracted ();

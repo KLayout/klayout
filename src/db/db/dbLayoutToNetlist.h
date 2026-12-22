@@ -487,6 +487,18 @@ public:
   void reset_extracted ();
 
   /**
+   *  @brief Registers a layer for connections
+   *
+   *  This method is useful to announce a layer that will layer be connected.
+   *  Layers will appear in the order they are announced or connected later.
+   *  The LayoutToNetlist reader uses it to establish the layers in the
+   *  order they appear in the file.
+   *
+   *  Registering a layer is not strictly required.
+   */
+  void register_layer_for_connection (const db::Region &l);
+
+  /**
    *  @brief Defines an intra-layer connection for the given layer.
    *  The layer is either an original layer created with "make_layer" and it's variants or
    *  a derived layer. Certain limitations apply. It's safe to use

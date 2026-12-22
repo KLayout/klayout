@@ -255,14 +255,25 @@ public:
   template <class T>
   bool interact (const db::Cell &a, const T &ta, const db::Cell &b, const T &tb) const;
 
+  /**
+   *  @brief Registers a layer
+   *
+   *  Registering a layer makes it part of the part of the layer list
+   *  (see begin_layers/end_layers), but does not imply any connection.
+   *  Registering is useful to establish layers in a certain sequence
+   *  as begin_layers/end_layers will report the layers in the order
+   *  or registration. A second registration will be ignored.
+   *
+   *  "connect" will implicitly register if not done yet.
+   */
+  void register_layer (unsigned int l);
+
 private:
   all_layers_type m_all_layers;
   std::map<unsigned int, layers_type> m_connected;
   std::vector<std::string> m_global_net_names;
   std::map<unsigned int, global_nets_type> m_global_connections;
   edge_connectivity_type m_ec;
-
-  void register_layer (unsigned int l);
 };
 
 /**

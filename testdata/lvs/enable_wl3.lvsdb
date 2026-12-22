@@ -10,13 +10,13 @@ layout(
 
  # Mask layers
  layer(l3 '15/0')
- layer(l4 '16/3')
  layer(l1)
+ layer(l4 '16/3')
 
  # Mask layer connectivity
  connect(l3 l3 l1)
+ connect(l1 l1 l3 l4)
  connect(l4 l1)
- connect(l1 l3 l4 l1)
 
  # Device class section
  class(RR1 RES
@@ -45,15 +45,15 @@ layout(
   # Nets with their geometries
   net(1 name('gnd!')
    rect(l3 (5295 1230) (120 560))
-   text(l4 'gnd!' (-60 -60))
-   rect(l1 (-70 -505) (125 570))
+   rect(l1 (-130 -565) (125 570))
    rect(l1 (-140 -585) (160 600))
+   text(l4 'gnd!' (-75 -80))
   )
   net(2 name('vdd!')
    rect(l3 (11455 1240) (120 540))
-   text(l4 'vdd!' (-65 -60))
-   rect(l1 (-65 -495) (125 560))
+   rect(l1 (-130 -555) (125 560))
    rect(l1 (-140 -575) (160 600))
+   text(l4 'vdd!' (-80 -90))
   )
 
   # Outgoing pins and their connections to nets

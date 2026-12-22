@@ -24,6 +24,8 @@
 #include "tlPointerToId.h"
 #include "tlUnitTest.h"
 
+#include <memory>
+
 namespace
 {
 

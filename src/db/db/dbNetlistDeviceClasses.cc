@@ -768,11 +768,11 @@ DeviceClassMOS3Transistor::join_split_gates (db::Circuit *circuit) const
     if (seen_nets.find (n.operator-> ()) != seen_nets.end ()) {
       continue;
     }
-    seen_nets.insert (n.operator-> ());
-
     if (net_is_source_drain_connection (n.operator-> ())) {
       continue;
     }
+
+    seen_nets.insert (n.operator-> ());
 
     std::map<const db::Net *, std::list<SplitGateDeviceChain> > chains;
     SplitGateDeviceChain chain;

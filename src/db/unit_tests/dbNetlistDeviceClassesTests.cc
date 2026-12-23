@@ -2791,3 +2791,72 @@ TEST(52_SplitGatesMOS4)
 
 }
 
+TEST(53_SplitGatesInnerNetFirst)
+{
+  //  same connections as in 50_SplitGatesSimple, but the inner net sd1 comes before the nets at the chain ends
+
+  db::DeviceClassMOS3Transistor *mos = new db::DeviceClassMOS3Transistor ();
+
+  db::Netlist nl;
+  nl.add_device_class (mos);
+
+  db::Device *m11 = new db::Device (mos, "m11");
+  db::Device *m21 = new db::Device (mos, "m21");
+  db::Device *m12 = new db::Device (mos, "m12");
+  db::Device *m22 = new db::Device (mos, "m22");
+
+  db::Circuit *circuit = new db::Circuit ();
+  nl.add_circuit (circuit);
+
+  db::Pin pin_a = circuit->add_pin ("A");
+  db::Pin pin_b = circuit->add_pin ("B");
+  db::Pin pin_g1 = circuit->add_pin ("G1");
+  db::Pin pin_g2 = circuit->add_pin ("G2");
+
+  circuit->add_device (m11);
+  circuit->add_device (m21);
+  circuit->add_device (m12);
+  circuit->add_device (m22);
+
+  db::Net *sd1 = new db::Net ("sd1");
+  circuit->add_net (sd1);
+  m11->connect_terminal (db::DeviceClassMOS3Transistor::terminal_id_D, sd1);
+  m21->connect_terminal (db::DeviceClassMOS3Transistor::terminal_id_S, sd1);
+
+  db::Net *n1 = new db::Net ("n1");
+  circuit->add_net (n1);
+  circuit->connect_pin (pin_a.id (), n1);
+  m11->connect_terminal (db::DeviceClassMOS3Transistor::terminal_id_S, n1);
+  m12->connect_terminal (db::DeviceClassMOS3Transistor::terminal_id_S, n1);
+
+  db::Net *sd2 = new db::Net ("sd2");
+  circuit->add_net (sd2);
+  m12->connect_terminal (db::DeviceClassMOS3Transistor::terminal_id_D, sd2);
+  m22->connect_terminal (db::DeviceClassMOS3Transistor::terminal_id_S, sd2);
+
+  db::Net *n2 = new db::Net ("n2");
+  circuit->add_net (n2);
+  circuit->connect_pin (pin_b.id (), n2);
+  m21->connect_terminal (db::DeviceClassMOS3Transistor::terminal_id_D, n2);
+  m22->connect_terminal (db::DeviceClassMOS3Transistor::terminal_id_D, n2);
+
+  db::Net *g1 = new db::Net ("g1");
+  circuit->add_net (g1);
+  circuit->connect_pin (pin_g1.id (), g1);
+  m11->connect_terminal (db::DeviceClassMOS3Transistor::terminal_id_G, g1);
+  m12->connect_terminal (db::DeviceClassMOS3Transistor::terminal_id_G, g1);
+
+  db::Net *g2 = new db::Net ("g2");
+  circuit->add_net (g2);
+  circuit->connect_pin (pin_g2.id (), g2);
+  m21->connect_terminal (db::DeviceClassMOS3Transistor::terminal_id_G, g2);
+  m22->connect_terminal (db::DeviceClassMOS3Transistor::terminal_id_G, g2);
+
+  mos->join_split_gates (circuit);
+
+  EXPECT_EQ (m11->net_for_terminal (db::DeviceClassMOS3Transistor::terminal_id_D) == m12->net_for_terminal (db::DeviceClassMOS3Transistor::terminal_id_D), true);
+
+  nl.combine_devices ();
+
+  EXPECT_EQ (std::distance (circuit->begin_devices (), circuit->end_devices ()), 2);
+}

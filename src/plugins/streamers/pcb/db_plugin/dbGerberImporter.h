@@ -167,9 +167,9 @@ struct GraphicsState
   double m_orot;
   double m_os;
   bool m_omx, m_omy;
-  std::vector<db::Path> lines;
-  std::vector<db::Polygon> polygons;
-  std::vector<db::Polygon> clear_polygons;
+  std::vector<db::PathWithProperties> lines;
+  db::Region polygons;
+  db::Region clear_polygons;
   std::vector<db::DVector> displacements;
   std::string token;
 };
@@ -420,6 +420,13 @@ protected:
   void fatal (const std::string &error);
 
   /**
+   *  @brief Sets the net name - used to generate polygon properties
+   *
+   *  Pass an empty name to reset the net name.
+   */
+  void set_net_name (const std::string &nn);
+
+  /**
    *  @brief Gets the local transformation
    */
   db::DCplxTrans local_trans () const;
@@ -445,7 +452,7 @@ protected:
    *  @brief Flush the stored data to the output
    *  This method is similar to collect(), but writes the data to the layout.
    */
-  void flush (const std::string &net_name = std::string ());
+  void flush ();
 
   /**
    *  @brief Collects the data taken so far into the given region
@@ -468,14 +475,6 @@ protected:
    *  @brief Returns true if the graphics stack is empty
    */
   bool graphics_stack_empty () const;
-
-  /**
-   *  @brief Access to the edge processor
-   */
-  db::EdgeProcessor &ep () 
-  {
-    return m_ep;
-  }
 
   /**
    *  @brief Enter a repeated sequence
@@ -586,10 +585,10 @@ private:
   double m_orot;
   double m_os;
   bool m_omx, m_omy;
-  std::vector<db::Path> m_lines;
-  std::vector<db::Polygon> m_polygons;
-  std::vector<db::Polygon> m_clear_polygons;
-  db::EdgeProcessor m_ep;
+  std::string m_net_name;
+  std::vector<db::PathWithProperties> m_lines;
+  db::Region m_polygons;
+  db::Region m_clear_polygons;
   std::vector<unsigned int> m_target_layers;
   std::vector<db::DVector> m_displacements;
   db::Layout *mp_layout;

@@ -1214,7 +1214,7 @@ public:
    *  This method does not necessarily merge the region. To ensure the region
    *  is merged, call merge afterwards.
    */
-  Region bool_not_with (const Region &other, PropertyConstraint prop_constraint = db::IgnoreProperties)
+  Region &bool_not_with (const Region &other, PropertyConstraint prop_constraint = db::IgnoreProperties)
   {
     set_delegate (mp_delegate->not_with (other, prop_constraint));
     return *this;

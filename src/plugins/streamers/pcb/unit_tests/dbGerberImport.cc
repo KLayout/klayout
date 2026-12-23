@@ -33,7 +33,7 @@
 
 #include <stdlib.h>
 
-static void run_test (tl::TestBase *_this, const char *dir, const std::string &au_layout = "au.oas.gz")
+static void run_test (tl::TestBase *_this, const char *dir, const std::string &au_layout = "au.oas.gz", bool priv = true)
 {
   if (! tl::XMLParser::is_available ()) {
     throw tl::CancelException ();
@@ -43,8 +43,10 @@ static void run_test (tl::TestBase *_this, const char *dir, const std::string &a
 
   db::Layout layout;
 
+  std::string td_base (priv ? tl::testdata_private () : tl::testdata ());
+
   {
-    std::string fn (tl::testdata_private ());
+    std::string fn = td_base;
     fn += "/pcb/";
     fn += dir;
     fn += "/import.pcb";
@@ -53,7 +55,7 @@ static void run_test (tl::TestBase *_this, const char *dir, const std::string &a
     reader.read (layout, options);
   }
 
-  db::compare_layouts (_this, layout, tl::testdata_private () + "/pcb/" + dir + "/" + au_layout, db::WriteOAS, 1);
+  db::compare_layouts (_this, layout, td_base + "/pcb/" + dir + "/" + au_layout, db::WriteOAS, 1);
 }
 
 TEST(0_Metadata)
@@ -159,15 +161,25 @@ TEST(0_Metadata)
   EXPECT_EQ (data.cu_layer_number, 0);
 }
 
+TEST(0_simple)
+{
+  run_test (_this, "simple", "au.oas.gz", false /*public*/);
+}
+
+TEST(0_issue_2579)
+{
+  run_test (_this, "issue-2579", "au.oas.gz", false /*public*/);
+}
+
 TEST(1)
 {
   test_is_long_runner ();
-  run_test (_this, "microchip-1", "au_2.oas.gz");
+  run_test (_this, "microchip-1", "au_3.oas.gz");
 }
 
 TEST(2)
 {
-  run_test (_this, "allegro", "au_2.oas.gz");
+  run_test (_this, "allegro", "au_3.oas.gz");
 }
 
 TEST(3)
@@ -199,13 +211,13 @@ TEST(7)
 TEST(8)
 {
   test_is_long_runner ();
-  run_test (_this, "microchip-2", "au_2.oas.gz");
+  run_test (_this, "microchip-2", "au_3.oas.gz");
 }
 
 TEST(9)
 {
   test_is_long_runner ();
-  run_test (_this, "microchip-3", "au_2.oas.gz");
+  run_test (_this, "microchip-3", "au_3.oas.gz");
 }
 
 TEST(10)
@@ -236,7 +248,7 @@ TEST(14)
 
 TEST(15)
 {
-  run_test (_this, "gerbv_examples/polarity", "au_2.oas.gz");
+  run_test (_this, "gerbv_examples/polarity", "au_3.oas.gz");
 }
 
 TEST(16)
@@ -314,7 +326,7 @@ TEST(X2_2a)
 
 TEST(X2_2b)
 {
-  run_test (_this, "x2-2b");
+  run_test (_this, "x2-2b", "au_3.oas.gz");
 }
 
 TEST(X2_2c)
@@ -324,7 +336,7 @@ TEST(X2_2c)
 
 TEST(X2_2d)
 {
-  run_test (_this, "x2-2d");
+  run_test (_this, "x2-2d", "au_3.oas.gz");
 }
 
 TEST(X2_2e)
@@ -334,12 +346,12 @@ TEST(X2_2e)
 
 TEST(X2_2f)
 {
-  run_test (_this, "x2-2f", "au_2.oas.gz");
+  run_test (_this, "x2-2f", "au_3.oas.gz");
 }
 
 TEST(X2_2g)
 {
-  run_test (_this, "x2-2g", "au_2.oas.gz");
+  run_test (_this, "x2-2g", "au_3.oas.gz");
 }
 
 TEST(X2_2h)
@@ -369,7 +381,7 @@ TEST(X2_3)
 
 TEST(X2_4)
 {
-  run_test (_this, "x2-4", "au_2.oas.gz");
+  run_test (_this, "x2-4", "au_3.oas.gz");
 }
 
 TEST(X2_5a)

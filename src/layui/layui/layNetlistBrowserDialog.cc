@@ -25,6 +25,7 @@
 #include "layNetlistBrowserDialog.h"
 #include "tlProgress.h"
 #include "tlExceptions.h"
+#include "tlHeap.h"
 #include "layLayoutViewBase.h"
 #include "layFinder.h"
 #include "layFileDialog.h"
@@ -318,12 +319,16 @@ NetlistBrowserDialog::probe_net (const db::DPoint &p, bool trace_path)
       //  start point.
 
       std::vector<db::Region *> regions;
+      tl::Heap region_heap;
 
       const db::Connectivity &conn = l2ndb->connectivity ();
       for (db::Connectivity::all_layer_iterator layer = conn.begin_layers (); layer != conn.end_layers (); ++layer) {
         db::LayerProperties lp = l2ndb->internal_layout ()->get_properties (*layer);
         if (! lp.is_null ()) {
           db::Region *region = l2ndb->layer_by_index (*layer);
+          if (region) {
+            region_heap.push (region);
+          }
           if (lp == cv->layout ().get_properties (start_layer)) {
             //  a matching original layer is looked up with higher prio
             regions.insert (regions.begin (), region);

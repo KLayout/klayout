@@ -313,13 +313,13 @@ void LayoutToNetlistStandardReader::do_read (db::LayoutToNetlist *l2n)
   }
 }
 
-static db::Region &layer_by_name (db::LayoutToNetlist *l2n, const std::string &name)
+static db::Region *layer_by_name (db::LayoutToNetlist *l2n, const std::string &name)
 {
   db::Region *l = l2n->layer_by_name (name);
   if (! l) {
     throw tl::Exception (tl::to_string (tr ("Not a valid layer name: ")) + name);
   }
-  return *l;
+  return l;
 }
 
 void LayoutToNetlistStandardReader::read_netlist (db::Netlist *netlist, db::LayoutToNetlist *l2n, LayoutToNetlistStandardReader::Brace *nested, std::map<const db::Circuit *, ObjectMap> *map_per_circuit)
@@ -489,7 +489,9 @@ void LayoutToNetlistStandardReader::read_netlist (db::Netlist *netlist, db::Layo
       while (br) {
         std::string l2;
         read_word_or_quoted (l2);
-        l2n->connect (layer_by_name (l2n, l1), layer_by_name (l2n, l2));
+        std::unique_ptr<db::Region> r1 (layer_by_name (l2n, l1));
+        std::unique_ptr<db::Region> r2 (layer_by_name (l2n, l2));
+        l2n->connect (*r1, *r2);
       }
       br.done ();
 
@@ -501,7 +503,9 @@ void LayoutToNetlistStandardReader::read_netlist (db::Netlist *netlist, db::Layo
       while (br) {
         std::string l2;
         read_word_or_quoted (l2);
-        l2n->soft_connect (layer_by_name (l2n, l1), layer_by_name (l2n, l2));
+        std::unique_ptr<db::Region> r1 (layer_by_name (l2n, l1));
+        std::unique_ptr<db::Region> r2 (layer_by_name (l2n, l2));
+        l2n->soft_connect (*r1, *r2);
       }
       br.done ();
 
@@ -513,7 +517,8 @@ void LayoutToNetlistStandardReader::read_netlist (db::Netlist *netlist, db::Layo
       while (br) {
         std::string g;
         read_word_or_quoted (g);
-        l2n->connect_global (layer_by_name (l2n, l1), g);
+        std::unique_ptr<db::Region> r1 (layer_by_name (l2n, l1));
+        l2n->connect_global (*r1, g);
       }
       br.done ();
 
@@ -525,7 +530,8 @@ void LayoutToNetlistStandardReader::read_netlist (db::Netlist *netlist, db::Layo
       while (br) {
         std::string g;
         read_word_or_quoted (g);
-        l2n->soft_connect_global (layer_by_name (l2n, l1), g);
+        std::unique_ptr<db::Region> r1 (layer_by_name (l2n, l1));
+        l2n->soft_connect_global (*r1, g);
       }
       br.done ();
 
@@ -759,7 +765,8 @@ LayoutToNetlistStandardReader::read_geometries (db::NetlistObject *obj, Brace &b
       Brace br (this);
 
       read_word_or_quoted (lname);
-      unsigned int lid = l2n->layer_of (layer_by_name (l2n, lname));
+      std::unique_ptr<db::Region> r (layer_by_name (l2n, lname));
+      unsigned int lid = l2n->layer_of (*r);
 
       db::Point lb = read_point ();
       db::Point rt = read_point ();
@@ -777,7 +784,8 @@ LayoutToNetlistStandardReader::read_geometries (db::NetlistObject *obj, Brace &b
       Brace br (this);
 
       read_word_or_quoted (lname);
-      unsigned int lid = l2n->layer_of (layer_by_name (l2n, lname));
+      std::unique_ptr<db::Region> r (layer_by_name (l2n, lname));
+      unsigned int lid = l2n->layer_of (*r);
 
       std::vector<db::Point> pt;
       while (br) {
@@ -797,7 +805,8 @@ LayoutToNetlistStandardReader::read_geometries (db::NetlistObject *obj, Brace &b
       Brace br (this);
 
       read_word_or_quoted (lname);
-      unsigned int lid = l2n->layer_of (layer_by_name (l2n, lname));
+      std::unique_ptr<db::Region> r (layer_by_name (l2n, lname));
+      unsigned int lid = l2n->layer_of (*r);
 
       std::string text;
       read_word_or_quoted (text);

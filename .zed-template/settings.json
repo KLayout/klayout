@@ -1,0 +1,63 @@
+// Zed project settings for KLayout - template.
+// Copy this folder to ".zed" to use it (see .zed-template/README.md).
+// See https://zed.dev/docs/configuring-zed
+{
+  // Formatting: KLayout's style is maintained by hand (2-space indent,
+  // "foo (x)" with a space before parentheses, "//  " comments) and there is no
+  // .clang-format. Auto-formatting with clangd or ruff would rewrite whole files
+  // in a different style, and many files contain trailing whitespace, so
+  // stripping it on save would create unrelated diff noise.
+  "tab_size": 2,
+  "hard_tabs": false,
+  "format_on_save": "off",
+  "remove_trailing_whitespace_on_save": false,
+  "ensure_final_newline_on_save": true,
+
+  // Language-specific defaults in Zed take precedence over the top-level values,
+  // hence the explicit per-language entries. ("Ruby" needs the Ruby extension;
+  // without it, Zed shows a harmless "no language with this name" warning.)
+  // The template files are Zed config files (JSON with comments)
+  "file_types": {
+    "JSONC": ["**/.zed-template/*.json"]
+  },
+
+  "languages": {
+    "C++": { "tab_size": 2, "format_on_save": "off" },
+    "C": { "tab_size": 2, "format_on_save": "off" },
+    "Python": { "tab_size": 2, "format_on_save": "off" },
+    "Ruby": { "tab_size": 2, "format_on_save": "off" }
+  },
+
+  // Hide generated folders from the project panel, file finder and search.
+  // Setting this replaces Zed's default list, so the defaults are repeated here.
+  // "build" / "build-*" (not "build*") keeps build.sh and build4mac.py visible.
+  // Add your own entries (scratch files, virtualenvs, ...) as needed.
+  "file_scan_exclusions": [
+    // Zed defaults
+    "**/.git",
+    "**/.svn",
+    "**/.hg",
+    "**/.jj",
+    "**/CVS",
+    "**/.DS_Store",
+    "**/Thumbs.db",
+    "**/.classpath",
+    "**/.settings",
+
+    // build.sh and setup.py output
+    "build",
+    "build-*",
+    "bin",
+    "bin-*",
+    "dist",
+    "*build.macos*",
+    "*bin.macos*",
+
+    // Test temp data, Python caches, editor/IDE files
+    "testtmp",
+    "**/__pycache__",
+    "**/.*.swp",
+    "**/.*.swo",
+    "**/.qtcreator"
+  ]
+}

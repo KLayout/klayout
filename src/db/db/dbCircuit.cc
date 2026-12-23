@@ -767,7 +767,11 @@ void Circuit::join_pins (size_t pin, size_t with)
       //  NOTE: this will also correct the Pin IDs on the attached nets
       sc.erase_pin (with);
 
-      sc.circuit ()->join_nets (sc.net_for_pin (pin), with_net);
+      db::Net *join_net = sc.net_for_pin (pin);
+
+      if (with_net && join_net) {
+        sc.circuit ()->join_nets (join_net, with_net);
+      }
 
     }
 
@@ -811,10 +815,12 @@ void Circuit::do_purge_nets (bool keep_pins)
       db::SubCircuit *subcircuit = r.operator-> ();
       for (std::set<size_t>::const_iterator p = pins_to_delete.begin (); p != pins_to_delete.end (); ++p) {
         db::Net *net = subcircuit->net_for_pin (*p);
-        for (db::Net::subcircuit_pin_iterator sp = net->begin_subcircuit_pins (); sp != net->end_subcircuit_pins (); ++sp) {
-          if (sp->pin_id () == *p && sp->subcircuit () == subcircuit) {
-            net->erase_subcircuit_pin (sp);
-            break;
+        if (net) {
+          for (db::Net::subcircuit_pin_iterator sp = net->begin_subcircuit_pins (); sp != net->end_subcircuit_pins (); ++sp) {
+            if (sp->pin_id () == *p && sp->subcircuit () == subcircuit) {
+              net->erase_subcircuit_pin (sp);
+              break;
+            }
           }
         }
       }

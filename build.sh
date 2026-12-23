@@ -517,7 +517,7 @@ if [ $HAVE_LSTREAM != 0 ]; then
   echo "    Includes LStream plugin"
 fi
 if [ "$RPATH" = "" ]; then
-  RPATH="$BIN"
+  RPATH=$(realpath "$BIN")
 fi
 
 # Check Ruby installation

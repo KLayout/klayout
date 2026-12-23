@@ -52,7 +52,7 @@ TEST(basic_set)
   EXPECT_EQ (sqs.find (0) != sqs.end (), false);
 
   std::vector<int> v;
-  v = std::vector (sqs.begin (), sqs.end ());
+  v = std::vector<int> (sqs.begin (), sqs.end ());
   tl_assert (v.size () == 2);
   EXPECT_EQ (v[0], 5);
   EXPECT_EQ (v[1], 2);
@@ -65,7 +65,7 @@ TEST(basic_set)
   EXPECT_EQ (sqs.insert (2), false);
   EXPECT_EQ (sqs.insert (5), false);
 
-  v = std::vector (sqs.begin (), sqs.end ());
+  v = std::vector<int> (sqs.begin (), sqs.end ());
   tl_assert (v.size () == 2);
   EXPECT_EQ (v[0], 5);
   EXPECT_EQ (v[1], 2);
@@ -98,7 +98,7 @@ TEST(basic_set)
   EXPECT_EQ (sqs.contains (2), true);
   EXPECT_EQ (sqs.index_of (2), size_t (0));
   EXPECT_EQ (sqs.contains (5), false);
-  v = std::vector (sqs.begin (), sqs.end ());
+  v = std::vector<int> (sqs.begin (), sqs.end ());
   tl_assert (v.size () == 1);
   EXPECT_EQ (v[0], 2);
 
@@ -108,7 +108,7 @@ TEST(basic_set)
   EXPECT_EQ (sqs.index_of (2), size_t (0));
   EXPECT_EQ (sqs.contains (5), false);
   EXPECT_EQ (sqs.size (), size_t (1));
-  v = std::vector (sqs.begin (), sqs.end ());
+  v = std::vector<int> (sqs.begin (), sqs.end ());
   tl_assert (v.size () == 1);
   EXPECT_EQ (v[0], 2);
 
@@ -117,7 +117,7 @@ TEST(basic_set)
   EXPECT_EQ (sqs.contains (2), false);
   EXPECT_EQ (sqs.contains (5), false);
   EXPECT_EQ (sqs.size (), size_t (0));
-  v = std::vector (sqs.begin (), sqs.end ());
+  v = std::vector<int> (sqs.begin (), sqs.end ());
   tl_assert (v.size () == 0);
 }
 
@@ -154,7 +154,7 @@ TEST(basic_map)
   EXPECT_EQ (sqs[5], 42);
 
   std::vector<std::pair<int, int> > v;
-  v = std::vector (sqs.begin (), sqs.end ());
+  v = std::vector<std::pair<int, int> > (sqs.begin (), sqs.end ());
   tl_assert (v.size () == 2);
   EXPECT_EQ (v[0].first, 5);
   EXPECT_EQ (v[0].second, 42);
@@ -171,7 +171,7 @@ TEST(basic_map)
   EXPECT_EQ (sqs[2], -2);
   EXPECT_EQ (sqs[5], 42);
 
-  v = std::vector (sqs.begin (), sqs.end ());
+  v = std::vector<std::pair<int, int> > (sqs.begin (), sqs.end ());
   tl_assert (v.size () == 2);
   EXPECT_EQ (v[0].first, 5);
   EXPECT_EQ (v[0].second, 42);
@@ -202,7 +202,7 @@ TEST(basic_map)
   EXPECT_EQ (sqs.contains (2), true);
   EXPECT_EQ (sqs.index_of (2), size_t (0));
   EXPECT_EQ (sqs.contains (5), false);
-  v = std::vector (sqs.begin (), sqs.end ());
+  v = std::vector<std::pair<int, int> > (sqs.begin (), sqs.end ());
   tl_assert (v.size () == 1);
   EXPECT_EQ (v[0].first, 2);
   EXPECT_EQ (v[0].second, -2);
@@ -217,7 +217,7 @@ TEST(basic_map)
   EXPECT_EQ (sqs.index_of (2), size_t (0));
   EXPECT_EQ (sqs.contains (5), false);
   EXPECT_EQ (sqs.size (), size_t (1));
-  v = std::vector (sqs.begin (), sqs.end ());
+  v = std::vector<std::pair<int, int> > (sqs.begin (), sqs.end ());
   tl_assert (v.size () == 1);
   EXPECT_EQ (v[0].first, 2);
   EXPECT_EQ (v[0].second, -2);
@@ -227,7 +227,7 @@ TEST(basic_map)
   EXPECT_EQ (sqs.contains (2), false);
   EXPECT_EQ (sqs.contains (5), false);
   EXPECT_EQ (sqs.size (), size_t (0));
-  v = std::vector (sqs.begin (), sqs.end ());
+  v = std::vector<std::pair<int, int> > (sqs.begin (), sqs.end ());
   tl_assert (v.size () == 0);
 }
 

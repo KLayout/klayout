@@ -39,6 +39,13 @@
        </widget>
       </item>
       <item>
+       <widget class="QCheckBox" name="mac_trackpad_gestures_cbx" >
+        <property name="text" >
+         <string>High-precision trackpad and Magic Mouse navigation (2D pan, pinch zoom, Space+drag)</string>
+        </property>
+       </widget>
+      </item>
+      <item>
        <widget class="QFrame" name="frame" >
         <property name="frameShape" >
          <enum>QFrame::NoFrame</enum>
@@ -123,6 +130,7 @@
  <layoutdefault spacing="6" margin="11" />
  <tabstops>
   <tabstop>alt_mouse_wheel_mode_cbx</tabstop>
+  <tabstop>mac_trackpad_gestures_cbx</tabstop>
  </tabstops>
  <resources/>
  <connections/>

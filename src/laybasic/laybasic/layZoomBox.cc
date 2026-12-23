@@ -25,6 +25,9 @@
 #include "layRubberBox.h"
 #include "layLayoutViewBase.h"
 
+#include <algorithm>
+#include <cmath>
+
 namespace lay
 {
 
@@ -35,7 +38,13 @@ ZoomService::ZoomService (lay::LayoutViewBase *view)
   : lay::ViewService (view->canvas ()), lay::Plugin (view),
     mp_view (view),
     mp_box (0),
-    m_color (0)
+    m_color (0),
+    m_panning (false),
+    m_space_pan_active (false),
+    m_space_pan_dragging (false),
+    m_scroll_mode (ScrollModeNone),
+    m_scroll_state_pushed (false),
+    m_pinch_state_pushed (false)
 { }
 
 ZoomService::~ZoomService ()
@@ -50,7 +59,59 @@ ZoomService::drag_cancel ()
     delete mp_box;
     mp_box = 0;
   }
-  ui ()->ungrab_mouse (this);
+  m_panning = false;
+  m_space_pan_active = false;
+  m_space_pan_dragging = false;
+  m_scroll_mode = ScrollModeNone;
+  m_scroll_state_pushed = false;
+  m_pinch_state_pushed = false;
+  if (ui ()) {
+    ui ()->ungrab_mouse (this);
+    set_cursor (lay::Cursor::none);
+  }
+}
+
+bool
+ZoomService::set_space_pan_mode (bool active)
+{
+  if (active) {
+    if (m_space_pan_active || mp_box || m_panning) {
+      return m_space_pan_active;
+    }
+    m_space_pan_active = true;
+    m_space_pan_dragging = false;
+    if (ui ()) {
+      //  Temporarily grab mouse at the front of the grabber stack without
+      //  deactivating or cancelling the active editing tool or selection.
+      ui ()->grab_mouse (this, false);
+      set_cursor (lay::Cursor::open_hand);
+    }
+    return true;
+  } else {
+    if (! m_space_pan_active) {
+      return false;
+    }
+    m_space_pan_active = false;
+    if (! m_space_pan_dragging && ui ()) {
+      ui ()->ungrab_mouse (this);
+      set_cursor (lay::Cursor::none);
+    }
+    return true;
+  }
+}
+
+void
+ZoomService::cancel_space_pan ()
+{
+  if (m_space_pan_active || m_space_pan_dragging) {
+    m_space_pan_active = false;
+    m_space_pan_dragging = false;
+    m_panning = false;
+    if (ui ()) {
+      ui ()->ungrab_mouse (this);
+      set_cursor (lay::Cursor::none);
+    }
+  }
 }
 
 void 
@@ -74,11 +135,18 @@ ZoomService::mouse_move_event (const db::DPoint &p, unsigned int /*buttons*/, bo
 
       mp_view->message ("w: " + tl::micron_to_string (fabs (m_p2.x () - m_p1.x ())) + "  h: " + tl::micron_to_string (fabs (m_p2.y () - m_p1.y ())));
 
-    } else if (mp_view) {
+    } else if (m_panning && mp_view) {
 
+      if (m_space_pan_dragging) {
+        set_cursor (lay::Cursor::closed_hand);
+      }
       m_vp.move (m_p1 - p);
       mp_view->pop_state ();  //  we will overwrite the previous state so we don't collect tiny move events
       mp_view->zoom_box (m_vp);
+
+    } else if (m_space_pan_active) {
+
+      set_cursor (lay::Cursor::open_hand);
 
     }
 
@@ -92,7 +160,20 @@ ZoomService::mouse_move_event (const db::DPoint &p, unsigned int /*buttons*/, bo
 bool 
 ZoomService::mouse_press_event (const db::DPoint &p, unsigned int buttons, bool prio)
 {
-  if (! prio && (buttons & lay::RightButton) != 0) {
+  if (prio) {
+
+    if (m_space_pan_active && ! m_panning && ! mp_box && (buttons & lay::LeftButton) != 0) {
+      m_space_pan_dragging = true;
+      mp_view->stop_redraw ();
+      begin_pan (p);
+      set_cursor (lay::Cursor::closed_hand);
+      return true;
+    } else if (m_space_pan_active) {
+      set_cursor (lay::Cursor::open_hand);
+      return true;
+    }
+
+  } else if ((buttons & lay::RightButton) != 0) {
 
     mp_view->stop_redraw (); // TODO: how to restart if zoom is aborted?
     if ((buttons & lay::ShiftButton) != 0) {
@@ -103,7 +184,7 @@ ZoomService::mouse_press_event (const db::DPoint &p, unsigned int buttons, bool 
 
     return true;
 
-  } else if (! prio && (buttons & lay::MidButton) != 0) {
+  } else if ((buttons & lay::MidButton) != 0) {
 
     mp_view->stop_redraw (); // TODO: how to restart if zoom is aborted?
     begin_pan (p);
@@ -117,6 +198,11 @@ ZoomService::mouse_press_event (const db::DPoint &p, unsigned int buttons, bool 
 bool 
 ZoomService::mouse_click_event (const db::DPoint &p, unsigned int buttons, bool prio) 
 { 
+  if (prio && m_space_pan_active) {
+    set_cursor (lay::Cursor::open_hand);
+    return true;
+  }
+
   if (! prio && (buttons & lay::RightButton) != 0) {
     db::DBox vp = ui ()->mouse_event_viewport ();
     if (mp_view && vp.contains (p)) {
@@ -132,6 +218,26 @@ ZoomService::mouse_release_event (const db::DPoint & /*p*/, unsigned int /*butto
 { 
   if (prio) {
 
+    if (m_space_pan_dragging) {
+
+      m_space_pan_dragging = false;
+      m_panning = false;
+      if (m_space_pan_active) {
+        set_cursor (lay::Cursor::open_hand);
+      } else {
+        ui ()->ungrab_mouse (this);
+        set_cursor (lay::Cursor::none);
+      }
+      return true;
+
+    } else if (m_space_pan_active && ! mp_box && ! m_panning) {
+
+      set_cursor (lay::Cursor::open_hand);
+      return true;
+
+    }
+
+    m_panning = false;
     ui ()->ungrab_mouse (this);
 
     if (mp_box) {
@@ -251,6 +357,148 @@ ZoomService::wheel_event (int delta, bool /*horizontal*/, const db::DPoint &p, u
   return false;
 }
 
+void
+ZoomService::zoom_at (const db::DPoint &p, double f, bool replace_state)
+{
+  db::DBox vp = ui ()->mouse_event_viewport ();
+  if (mp_view && vp.width () > 0.0 && vp.height () > 0.0) {
+    db::DBox new_vp (p.x () - (p.x () - vp.left ()) * f,
+                     p.y () - (p.y () - vp.bottom ()) * f,
+                     p.x () - (p.x () - vp.right ()) * f,
+                     p.y () - (p.y () - vp.top ()) * f);
+    if (new_vp.width () > 1e-9 && new_vp.height () > 1e-9) {
+      if (replace_state) {
+        mp_view->pop_state ();
+      }
+      mp_view->zoom_box (new_vp);
+    }
+  }
+}
+
+bool
+ZoomService::pixel_wheel_event (const db::DPoint &pixel_delta, ScrollPhase phase, const db::DPoint &p, unsigned int buttons, bool prio)
+{
+  if (! mp_view || ! mp_view->mac_trackpad_gestures ()) {
+    return false;
+  }
+
+  //  Act when not grabbed by another service (or while hovering in Space-pan mode)
+  if (! prio || (m_space_pan_active && ! m_panning)) {
+
+    bool zoom_mod = (buttons & (lay::AltButton | lay::ControlButton | lay::MetaButton)) != 0;
+
+    if (phase == lay::ScrollPhaseBegin) {
+      m_scroll_mode = zoom_mod ? ScrollModeZoom : ScrollModePan;
+      m_scroll_state_pushed = false;
+      if (pixel_delta.x () == 0.0 && pixel_delta.y () == 0.0) {
+        return true;
+      }
+    } else if (phase == lay::ScrollPhaseEnd) {
+      m_scroll_mode = ScrollModeNone;
+      m_scroll_state_pushed = false;
+      return true;
+    } else if (phase == lay::ScrollPhaseMomentum) {
+      //  Momentum-phase lock guard: never allow modifier keys pressed during
+      //  coasting inertia (Qt::ScrollMomentum) to switch pan into zoom.
+      if (m_scroll_mode == ScrollModeNone) {
+        m_scroll_mode = ScrollModePan;
+      } else if (m_scroll_mode == ScrollModeZoom) {
+        //  Stop zoom crisply once fingers leave the surface instead of coasting.
+        return true;
+      }
+    } else {
+      //  Active ScrollUpdate or unphased pixel-delta event
+      m_scroll_mode = zoom_mod ? ScrollModeZoom : ScrollModePan;
+      if (phase == lay::ScrollPhaseNone) {
+        m_scroll_state_pushed = false;
+      }
+    }
+
+    //  Magic Mouse click micro-slip guard: ignore sub-4pt touch jitter while a
+    //  mouse button is held down so clicks do not drift the canvas.
+    if ((buttons & lay::MouseButtonMask) != 0 &&
+        std::fabs (pixel_delta.x ()) < 4.0 &&
+        std::fabs (pixel_delta.y ()) < 4.0) {
+      return true;
+    }
+
+    if (pixel_delta.x () == 0.0 && pixel_delta.y () == 0.0) {
+      return true;
+    }
+
+    db::DBox vp = ui ()->mouse_event_viewport ();
+    if (vp.width () > 0.0 && vp.height () > 0.0) {
+
+      m_pinch_state_pushed = false;
+
+      if (m_scroll_mode == ScrollModeZoom) {
+
+        double dy = pixel_delta.y () != 0.0 ? pixel_delta.y () : pixel_delta.x ();
+        if (dy != 0.0) {
+          double f = std::exp (-dy * 0.005);
+          f = std::max (0.1, std::min (10.0, f));
+          zoom_at (p, f, m_scroll_state_pushed);
+          m_scroll_state_pushed = true;
+        }
+
+      } else {
+
+        //  Convert logical-point pixel delta via pixel_to_um so Retina DPR and
+        //  arbitrary global_trans (rotations / mirrors) are respected 1:1.
+        db::DVector delta_um = ui ()->pixel_to_um (db::DPoint (0.0, 0.0)) - ui ()->pixel_to_um (pixel_delta);
+        vp.move (delta_um);
+        if (m_scroll_state_pushed) {
+          mp_view->pop_state ();
+        }
+        mp_view->zoom_box (vp);
+        m_scroll_state_pushed = true;
+
+      }
+
+    }
+
+    return true;
+  }
+
+  return false;
+}
+
+bool
+ZoomService::native_gesture_event (NativeGestureType type, double value, const db::DPoint &p, unsigned int /*buttons*/, bool prio)
+{
+  if (! mp_view || ! mp_view->mac_trackpad_gestures ()) {
+    return false;
+  }
+
+  if (! prio || (m_space_pan_active && ! m_panning)) {
+
+    if (type == lay::GestureBegin) {
+      m_pinch_state_pushed = false;
+      return true;
+    } else if (type == lay::GestureEnd) {
+      m_pinch_state_pushed = false;
+      return true;
+    } else if (type == lay::GestureZoom) {
+      if (value != 0.0) {
+        m_scroll_state_pushed = false;
+        //  Cocoa magnification value > 0 zooms in (shrinks viewport box).
+        //  Exponential mapping ensures pinch-in + pinch-out is exact inverse.
+        double f = std::exp (-value);
+        f = std::max (0.1, std::min (10.0, f));
+        zoom_at (p, f, m_pinch_state_pushed);
+        m_pinch_state_pushed = true;
+      }
+      return true;
+    } else if (type == lay::GestureSmartZoom) {
+      mp_view->zoom_fit ();
+      return true;
+    }
+
+  }
+
+  return false;
+}
+
 void 
 ZoomService::begin_pan (const db::DPoint &pos)
 { 
@@ -259,6 +507,7 @@ ZoomService::begin_pan (const db::DPoint &pos)
   }
   mp_box = 0;
 
+  m_panning = true;
   m_p1 = pos;
   m_vp = ui ()->mouse_event_viewport ();
 
@@ -275,6 +524,7 @@ ZoomService::begin (const db::DPoint &pos)
     delete mp_box;
   }
 
+  m_panning = false;
   m_p1 = pos;
   m_p2 = pos;
   mp_box = new lay::RubberBox (ui (), m_color, pos, pos);

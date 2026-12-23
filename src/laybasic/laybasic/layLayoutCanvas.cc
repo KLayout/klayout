@@ -33,6 +33,7 @@
 #include "layLayoutCanvas.h"
 #include "layRedrawThread.h"
 #include "layLayoutViewBase.h"
+#include "layZoomBox.h"
 #include "layEditorOptionsPage.h"
 #include "layMarker.h"
 #if defined(HAVE_QT)
@@ -240,7 +241,9 @@ LayoutCanvas::init_ui (QWidget *parent)
 void
 LayoutCanvas::key_event (unsigned int key, unsigned int buttons)
 {
-  if (int (key) == lay::KeyTab || int (key) == lay::KeyBacktab) {
+  if (int (key) == lay::KeySpace && buttons == 0 && mp_view && mp_view->mac_trackpad_gestures () && mp_view->zoom_service ()) {
+    mp_view->zoom_service ()->set_space_pan_mode (true);
+  } else if (int (key) == lay::KeyTab || int (key) == lay::KeyBacktab) {
     auto page = first_toolbox_widget ();
     if (page) {
       page->set_focus ();
@@ -269,10 +272,29 @@ LayoutCanvas::key_event (unsigned int key, unsigned int buttons)
 }
 
 bool
-LayoutCanvas::shortcut_override_event (unsigned int key, unsigned int /*buttons*/)
+LayoutCanvas::key_release_event (unsigned int key, unsigned int /*buttons*/)
+{
+  if (int (key) == lay::KeySpace && mp_view && mp_view->zoom_service ()) {
+    return mp_view->zoom_service ()->set_space_pan_mode (false);
+  }
+  return false;
+}
+
+void
+LayoutCanvas::focus_out_event ()
+{
+  if (mp_view && mp_view->zoom_service ()) {
+    mp_view->zoom_service ()->cancel_space_pan ();
+  }
+}
+
+bool
+LayoutCanvas::shortcut_override_event (unsigned int key, unsigned int buttons)
 {
   if (int (key) == lay::KeyTab || int (key) == lay::KeyBacktab) {
     return first_toolbox_widget () != 0;
+  } else if (int (key) == lay::KeySpace && buttons == 0 && mp_view && mp_view->mac_trackpad_gestures () && mp_view->zoom_service ()) {
+    return true;
   } else {
     return false;
   }

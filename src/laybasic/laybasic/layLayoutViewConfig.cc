@@ -114,6 +114,11 @@ public:
     options.push_back (std::pair<std::string, std::string> (cfg_initial_hier_depth, "1"));
     options.push_back (std::pair<std::string, std::string> (cfg_clear_ruler_new_cell, "false"));
     options.push_back (std::pair<std::string, std::string> (cfg_mouse_wheel_mode, "0"));
+#if defined(__APPLE__)
+    options.push_back (std::pair<std::string, std::string> (cfg_mac_trackpad_gestures, "true"));
+#else
+    options.push_back (std::pair<std::string, std::string> (cfg_mac_trackpad_gestures, "false"));
+#endif
     options.push_back (std::pair<std::string, std::string> (cfg_pan_distance, "0.15"));
     options.push_back (std::pair<std::string, std::string> (cfg_paste_display_mode, "2"));
     options.push_back (std::pair<std::string, std::string> (cfg_guiding_shape_visible, "true"));

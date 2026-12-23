@@ -24,6 +24,7 @@
 #include "dbPLCTriangulation.h"
 #include "dbWriter.h"
 #include "dbRegionProcessors.h"
+#include "dbReader.h"
 #include "tlUnitTest.h"
 #include "tlStream.h"
 #include "tlFileUtils.h"
@@ -582,7 +583,7 @@ TEST(constrain)
 
   tris.remove_outside_triangles ();
 
-  EXPECT_EQ (tris.check (), true);
+  EXPECT_EQ (tris.check (false), true);
 
   double area_in = 0.0;
   db::DBox clip_box;
@@ -649,7 +650,7 @@ TEST(heavy_constrain)
 
     tris.remove_outside_triangles ();
 
-    EXPECT_EQ (tris.check (), true);
+    EXPECT_EQ (tris.check (false), true);
 
     double area_in = 0.0;
     db::DBox clip_box;
@@ -896,8 +897,8 @@ TEST(triangulate_geo)
   }
 
   EXPECT_LT (n_skinny, size_t (20));
-  EXPECT_GT (plc.num_polygons (), size_t (30000));
-  EXPECT_LT (plc.num_polygons (), size_t (30200));
+  EXPECT_GT (plc.num_polygons (), size_t (30200));
+  EXPECT_LT (plc.num_polygons (), size_t (30400));
 }
 
 TEST(triangulate_analytic)
@@ -1135,8 +1136,8 @@ TEST(triangulate_issue_2429)
       EXPECT_GE (t->b (), param.min_b);
     }
 
-    EXPECT_GE (plc.num_polygons (), size_t (65));
-    EXPECT_LE (plc.num_polygons (), size_t (67));
+    EXPECT_GE (plc.num_polygons (), size_t (55));
+    EXPECT_LE (plc.num_polygons (), size_t (60));
   }
 
   {
@@ -1159,7 +1160,7 @@ TEST(triangulate_issue_2429)
     }
 
     EXPECT_GE (plc.num_polygons (), size_t (94));
-    EXPECT_LE (plc.num_polygons (), size_t (96));
+    EXPECT_LE (plc.num_polygons (), size_t (104));
   }
 
   {
@@ -1181,8 +1182,8 @@ TEST(triangulate_issue_2429)
       EXPECT_GE (t->b (), param.min_b);
     }
 
-    EXPECT_GE (plc.num_polygons (), size_t (670));
-    EXPECT_LE (plc.num_polygons (), size_t (676));
+    EXPECT_GE (plc.num_polygons (), size_t (660));
+    EXPECT_LE (plc.num_polygons (), size_t (670));
   }
 }
 
@@ -1215,11 +1216,11 @@ TEST(triangulate_with_vertexes)
 
   vertexes.clear ();
 
-  //  outside vertexes are ignored, but lead to a different triangulation
+  //  outside vertexes are ignored, but may lead to a different triangulation
   vertexes.push_back (db::Point (50, 150));
   tri.triangulate (poly, vertexes, param, trans);
 
-  EXPECT_EQ (plc.to_string (), "((-0.5, -0.05), (-0.133333333333, 0.05), (0.5, -0.05)), ((0.5, 0.05), (0.5, -0.05), (-0.133333333333, 0.05)), ((-0.133333333333, 0.05), (-0.5, -0.05), (-0.5, 0.05))");
+  EXPECT_EQ (plc.to_string (), "((0.5, -0.05), (-0.5, -0.05), (-0.5, 0.05)), ((-0.5, 0.05), (0.5, 0.05), (0.5, -0.05))");
 
   for (auto v = vertexes.begin (); v != vertexes.end (); ++v) {
     auto *vp = tri.find_vertex_for_point (trans * *v);
@@ -1328,8 +1329,8 @@ TEST(triangulate_issue_2443)
       EXPECT_GE (t->b (), param.min_b);
     }
 
-    EXPECT_GE (plc.num_polygons (), size_t (20));
-    EXPECT_LE (plc.num_polygons (), size_t (22));
+    EXPECT_GE (plc.num_polygons (), size_t (18));
+    EXPECT_LE (plc.num_polygons (), size_t (20));
   }
 
   {
@@ -1353,3 +1354,169 @@ TEST(triangulate_issue_2443)
     EXPECT_LE (plc.num_polygons (), size_t (1430));
   }
 }
+
+bool run_basic_triangulation_test (tl::TestBase *_this, const db::Polygon &poly, double dbu, const std::string &res, double min_b = 0.0, double max_area = 0.0)
+{
+  bool ok = true;
+
+  db::plc::TriangulationParameters param;
+  param.min_b = min_b;
+  param.max_area = max_area;
+
+  db::plc::Graph plc;
+  TestableTriangulation tri (&plc);
+  db::CplxTrans trans = db::DCplxTrans (dbu) * db::CplxTrans (db::Trans (db::Point () - poly.box ().center ()));
+  tri.triangulate (trans * poly, param);
+
+  //  for debugging:
+  //  plc.dump ("debug.gds");
+
+  for (auto t = plc.begin (); t != plc.end (); ++t) {
+    if (t->b () < param.min_b - db::epsilon) {
+      EXPECT_GE (t->b (), param.min_b);
+      tl::info << "Failing triangle: " << t->to_string ();
+      ok = false;
+    }
+  }
+
+  if (! res.empty ()) {
+    if (plc.to_string () != res) {
+      EXPECT_EQ (plc.to_string (), res);
+      ok = false;
+    }
+  }
+
+  double a = 0;
+  for (auto t = plc.begin (); t != plc.end (); ++t) {
+    a += t->area () / (dbu * dbu);
+  }
+  if (tl::to_string (double (poly.area2 ()) * 0.5) != tl::to_string (a)) {
+    EXPECT_EQ (tl::to_string (double (poly.area2 ()) * 0.5), tl::to_string (a));
+    ok = false;
+  }
+
+  return ok;
+}
+
+bool run_basic_triangulation_test (tl::TestBase *_this, const std::vector<db::Point> &contour, double dbu, const std::string &res, double min_b = 0.0, double max_area = 0.0)
+{
+  db::Polygon poly;
+  poly.assign_hull (contour.begin (), contour.end ());
+  return run_basic_triangulation_test (_this, poly, dbu, res, min_b, max_area);
+}
+
+TEST(triangulate_issue_2575)
+{
+  std::vector<db::Point> contour = { { 0, 0 }, { 3, 54 }, { 77, 54 }, { 83, 71 }, { 83, 54 }, { 170, 54 }, { 3, 48 }, { 3, 41 } };
+  run_basic_triangulation_test (_this, contour, 0.001,
+    "((-0.002, 0.019), (-0.008, 0.019), (-0.002, 0.036)), "
+    "((-0.082, 0.019), (-0.008, 0.019), (-0.082, 0.013)), "
+    "((-0.082, 0.013), (-0.082, 0.006), (-0.085, -0.035)), "
+    "((-0.082, 0.019), (-0.082, 0.013), (-0.085, -0.035)), "
+    "((-0.002, 0.019), (-0.082, 0.013), (-0.008, 0.019)), "
+    "((-0.082, 0.013), (-0.002, 0.019), (0.085, 0.019))"
+  );
+}
+
+TEST(triangulate_issue_2575b)
+{
+  std::vector<db::Point> hull = { { 0, -15 }, { -5, 0 }, { 0, 15 }, { 5, 0 } };
+  std::vector<db::Point> hole = { { 0, -14 }, { 4, 0 }, { 0, 14 }, { -4, 0 } };
+  db::Polygon poly;
+  poly.assign_hull (hull.begin (), hull.end ());
+  poly.insert_hole (hole.begin (), hole.end ());
+
+  run_basic_triangulation_test (_this, poly, 1.0, "", 0.5);
+}
+
+TEST(triangulate_issue_2596)
+{
+  std::vector<db::Point> hull = { { 0, 75 }, { 10000, 84 }, { 75, 75 } };
+  db::Polygon poly;
+  poly.assign_hull (hull.begin (), hull.end ());
+
+  db::plc::TriangulationParameters param;
+  param.min_b = 0.5;
+
+  db::plc::Graph plc;
+  TestableTriangulation tri (&plc);
+  double dbu = 0.001;
+  db::CplxTrans trans = db::DCplxTrans (dbu) * db::CplxTrans (db::Trans (db::Point () - poly.box ().center ()));
+  tri.triangulate (trans * poly, param);
+
+  //  as the input is a triangle and it is skinny itself, we can't do anything here:
+  EXPECT_EQ (plc.to_string (), "((-5, -0.004), (5, 0.005), (-4.925, -0.004))");
+}
+
+TEST(triangulate_many_simple)
+{
+  db::Layout ly;
+
+  {
+    std::string fn (tl::testdata ());
+    fn += "/algo/plc_polygons.gds.gz";
+    tl::InputStream stream (fn);
+    db::Reader reader (stream);
+    reader.read (ly);
+  }
+
+  db::cell_index_type top_cell_index = *ly.begin_top_down ();
+  db::Cell &top_cell = ly.cell (top_cell_index);
+
+  unsigned int l1 = ly.get_layer (db::LayerProperties (1, 0));
+
+  size_t n = 0;
+  size_t fails = 0;
+
+  for (auto p = top_cell.shapes (l1).begin (db::ShapeIterator::Polygons); ! p.at_end (); ++p) {
+    db::Polygon poly;
+    p->polygon (poly);
+    db::Region r (poly);
+    for (auto pr = r.begin_merged (); ! pr.at_end (); ++pr) {
+      if (! run_basic_triangulation_test (_this, *pr, 0.001, "", 0)) {
+        tl::info << "Failed on polygon: " << pr->to_string ();
+        ++fails;
+      }
+      ++n;
+    }
+  }
+
+  tl::info << "Tested " << n << " polygons with b_min=0 with " << fails << " fails.";
+}
+
+TEST(triangulate_many_with_bmin)
+{
+  db::Layout ly;
+
+  {
+    std::string fn (tl::testdata ());
+    fn += "/algo/plc_polygons.gds.gz";
+    tl::InputStream stream (fn);
+    db::Reader reader (stream);
+    reader.read (ly);
+  }
+
+  db::cell_index_type top_cell_index = *ly.begin_top_down ();
+  db::Cell &top_cell = ly.cell (top_cell_index);
+
+  unsigned int l1 = ly.get_layer (db::LayerProperties (1, 0));
+
+  size_t n = 0;
+  size_t fails = 0;
+
+  for (auto p = top_cell.shapes (l1).begin (db::ShapeIterator::Polygons); ! p.at_end (); ++p) {
+    db::Polygon poly;
+    p->polygon (poly);
+    db::Region r (poly);
+    for (auto pr = r.begin_merged (); ! pr.at_end (); ++pr) {
+      if (! run_basic_triangulation_test (_this, *pr, 0.001, "", 0.5)) {
+        tl::info << "Failed on polygon: " << pr->to_string ();
+        ++fails;
+      }
+      ++n;
+    }
+  }
+
+  tl::info << "Tested " << n << " polygons with b_min=0.5 with " << fails << " fails.";
+}
+

@@ -776,6 +776,16 @@ bool DB_PUBLIC is_convex (const db::Polygon &poly);
 bool DB_PUBLIC is_convex (const db::SimplePolygon &poly);
 
 /**
+ *  @brief Returns true, if the given polygon is a convex one
+ */
+bool DB_PUBLIC is_convex (const db::DPolygon &poly);
+
+/**
+ *  @brief Returns true, if the given simple polygon is a convex one
+ */
+bool DB_PUBLIC is_convex (const db::DSimplePolygon &poly);
+
+/**
  *  @brief Decomposes the given polygon into trapezoids
  *
  *  @param horizontal If true, delivers htrapezoid objects, otherwise vtrapezoids

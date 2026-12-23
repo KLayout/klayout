@@ -23,6 +23,7 @@
 
 #include "pexRNetwork.h"
 #include "tlEquivalenceClusters.h"
+#include "tlPointerToId.h"
 
 namespace pex
 {
@@ -234,10 +235,12 @@ RNetwork::simplify ()
 
     //  join shorted clusters - we take care to remove internal nodes only
 
-    tl::equivalence_clusters<const RNode *> clusters;
+    tl::pointer_to_id<const RNode> n2id;
+
+    tl::equivalence_clusters<size_t> clusters;
     for (auto e = m_elements.begin (); e != m_elements.end (); ++e) {
       if (e->conductance == pex::RElement::short_value () && (e->a ()->type == pex::RNode::Internal || e->b ()->type == pex::RNode::Internal)) {
-        clusters.same (e->a (), e->b ());
+        clusters.same (n2id.to_id (e->a ()), n2id.to_id (e->b ()));
       }
     }
 
@@ -246,7 +249,7 @@ RNetwork::simplify ()
       RNode *remaining = 0;
       RNode *first_node = 0;
       for (auto c = clusters.begin_cluster (ic); c != clusters.end_cluster (ic); ++c) {
-        RNode *n = const_cast<RNode *> ((*c)->first);
+        RNode *n = const_cast<RNode *> (n2id.from_id ((*c)->first));
         if (! first_node) {
           first_node = n;
         }
@@ -262,7 +265,7 @@ RNetwork::simplify ()
       }
 
       for (auto c = clusters.begin_cluster (ic); c != clusters.end_cluster (ic); ++c) {
-        RNode *n = const_cast<RNode *> ((*c)->first);
+        RNode *n = const_cast<RNode *> (n2id.from_id ((*c)->first));
         if (n != remaining && n->type == pex::RNode::Internal) {
           any_change = true;
           join_nodes (remaining, n);
@@ -314,7 +317,6 @@ RNetwork::simplify ()
     }
 
   }
-
 }
 
 }

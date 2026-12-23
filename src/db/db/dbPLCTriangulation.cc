@@ -398,6 +398,16 @@ Triangulation::find_closest_edge (const db::DPoint &p, Vertex *vstart, bool insi
 
     }
 
+    //  If looking inside only, stop if the closest edge is a segment setting
+    //  between the target point and the start point on the line of sight -
+    //  this means we've hit a pocket or boundary and we don't want to cross that.
+    if (inside_only && edge && edge->is_segment ()) {
+      db::DEdge dedge = edge->edge ();
+      if (dedge.side_of (p) * dedge.side_of (*vstart) < 0) {
+        break;
+      }
+    }
+
     ++m_hops;
 
     v = vnext;
@@ -1131,43 +1141,186 @@ static bool is_touching (const db::DEdge &a, const db::DEdge &b)
   return (a.side_of (b.p1 ()) == 0 || a.side_of (b.p2 ()) == 0);
 }
 
+static bool can_resolve_crossing_by_flipping (const db::DEdge &de, const plc::Edge *edge)
+{
+  if (! edge->can_flip ()) {
+    return false;
+  }
+
+  //  Flipping will resolve the crossing if both points of the resulting edge will be on the same
+  //  side of the cut edge
+  return (de.side_of (*edge->left ()->opposite (edge)) * de.side_of (*edge->right ()->opposite (edge)) >= 0);
+}
+
+static plc::Vertex *positive_vertex (const db::DEdge &de, plc::Edge *edge)
+{
+  if (de.side_of (*edge->v1 ()) > 0) {
+    tl_assert (de.side_of (*edge->v2 ()) < 0);
+    return edge->v1 ();
+  } else {
+    tl_assert (de.side_of (*edge->v2 ()) > 0);
+    return edge->v2 ();
+  }
+}
+
 std::vector<Edge *>
 Triangulation::ensure_edge_inner (Vertex *from, Vertex *to)
 {
-  std::vector<Edge *> result;
-
   //  check if there is an edge already
   Edge *already_there = find_edge_for_points (*from, *to);
   if (already_there) {
+    std::vector<Edge *> result;
     result.push_back (already_there);
     return result;
   }
 
-  auto crossed_edges = search_edges_crossing (from, to);
-
   db::DEdge dedge (*from , *to);
 
-  if (crossed_edges.empty ()) {
+  auto crossed_edges = search_edges_crossing (from, to);
+  decltype (crossed_edges) touching_edges;
 
-    //  no crossing edge - there should be a edge already
-    tl_assert (false);
+  for (auto e = crossed_edges.begin (); e != crossed_edges.end (); ++e) {
+    if (is_touching (dedge, (*e)->edge ())) {
+      touching_edges.push_back (*e);
+    }
+  }
 
-  } else if (crossed_edges.size () == 1 && ! is_touching (dedge, crossed_edges.front ()->edge ())) {
+  if (touching_edges.empty ()) {
 
-    //  can be solved by flipping
-    auto pp = flip (crossed_edges.front ());
-    Edge *res = pp.second;
-    tl_assert (res->has_vertex (from) && res->has_vertex (to));
-    result.push_back (res);
+    //  We only have edges crossing the target edge
+
+    size_t ncrossed = crossed_edges.size();
+    int pass = -1;
+
+    while (true) {
+
+      ++pass;
+
+      //  First, remove all edges that can be flipped and will remove the
+      //  edge from the crossing ones.
+
+      decltype (crossed_edges) ce;
+
+      bool repeat = true;
+      while (repeat) {
+
+        repeat = false;
+
+        //  TODO: In the worst case performance degrades to one elimination per pass :(
+        ce.swap (crossed_edges);
+        crossed_edges.clear ();
+
+        for (auto e = ce.begin (); e != ce.end (); ++e) {
+
+          if (can_resolve_crossing_by_flipping (dedge, *e)) {
+
+            //  can be solved by flipping
+            Edge *res = flip (*e).second;
+
+            if (res->has_vertex (from) && res->has_vertex (to)) {
+              //  we're done: nothing must be left
+              tl_assert (crossed_edges.empty ());
+              tl_assert (++e == ce.end ());
+              std::vector<Edge *> result;
+              result.push_back (res);
+              return result;
+            }
+
+            repeat = true;
+
+          } else {
+            crossed_edges.push_back (*e);
+          }
+
+        }
+
+      }
+
+      if (pass > 0) {
+        //  we need to make progress
+        tl_assert (crossed_edges.size () < ncrossed);
+      }
+
+      ncrossed = crossed_edges.size ();
+
+      //  All easy cases are done. Now we look for a convex corner of
+      //  the crossed triangle envelope. Multiple crossing edges
+      //  lead to that vertex. We check the positive side of the edge.
+      //  From the set of edges leading to such a convex vertex,
+      //  either the first or last needs to be flippable. That is
+      //  because we filtered out the simple cases (proof to be done).
+      //  We can basically eliminate all except the last edge
+      //  which must be flippable (proof also to be done).
+
+      plc::Vertex *prev_vertex = from;
+      bool any_convex = false;
+
+      for (auto e = crossed_edges.begin (); e != crossed_edges.end (); ) {
+
+        plc::Vertex *pv = positive_vertex (dedge, *e);
+
+        size_t begin_edge_index = e - crossed_edges.begin ();
+        size_t end_edge_index = begin_edge_index + 1;
+        while (++e != crossed_edges.end () && pv == positive_vertex (dedge, *e)) {
+          ++end_edge_index;
+        }
+
+        plc::Vertex *next_vertex = (e == crossed_edges.end () ? to : positive_vertex (dedge, *e));
+
+        if (prev_vertex && db::DEdge (*prev_vertex, *pv).side_of (*next_vertex) < 0) {
+
+          //  convex corner
+          any_convex = true;
+
+          //  because we eliminated the easy cases before
+          tl_assert (end_edge_index - begin_edge_index > size_t (1));
+
+          while (end_edge_index - begin_edge_index > size_t (1)) {
+
+            size_t flip_index;
+            if (crossed_edges [begin_edge_index]->can_flip ()) {
+              flip_index = begin_edge_index++;
+            } else if (crossed_edges [end_edge_index - 1]->can_flip ()) {
+              flip_index = --end_edge_index;
+            } else {
+              tl_assert (false);
+            }
+
+            plc::Edge *to_flip = crossed_edges [flip_index];
+            crossed_edges [flip_index] = flip (to_flip).second;
+
+          }
+
+          //  NOTE: we have to skip the next vertex as by flipping
+          //  we potentially add edges to it that do not satisfy the
+          //  preconditions for the above algorithm.
+          prev_vertex = 0;
+
+        } else {
+          prev_vertex = pv;
+        }
+
+      }
+
+      //  one vertex must be convex
+      tl_assert (any_convex);
+
+    }
 
   } else {
+
+    //  here we deal only with edges touching our new edge - these
+    //  are resolved by generating two or more edges connecting
+    //  the vertexes.
+
+    std::vector<Edge *> result;
 
     //  split edge close to center
     db::DPoint split_point;
     Edge *split_edge = 0;
     double d = -1.0;
     double l_half = 0.25 * (*to - *from).sq_length ();
-    for (auto e = crossed_edges.begin (); e != crossed_edges.end (); ++e) {
+    for (auto e = touching_edges.begin (); e != touching_edges.end (); ++e) {
       db::DPoint p = (*e)->intersection_point (dedge);
       double dp = fabs ((p - *from).sq_length () - l_half);
       if (d < 0.0 || dp < d) {
@@ -1183,6 +1336,7 @@ Triangulation::ensure_edge_inner (Vertex *from, Vertex *to)
     } else if (dedge.side_of (*split_edge->v2 ()) == 0) {
       split_vertex = split_edge->v2 ();
     } else {
+      //  NOTE: this should never happen as all remaining crossing edges are touching our new edge
       split_vertex = insert_point (split_point);
     }
 
@@ -1191,9 +1345,9 @@ Triangulation::ensure_edge_inner (Vertex *from, Vertex *to)
     auto result2 = ensure_edge_inner (split_vertex, to);
     result.insert (result.end (), result2.begin (), result2.end ());
 
-  }
+    return result;
 
-  return result;
+  }
 }
 
 std::vector<Edge *>
@@ -1306,7 +1460,7 @@ Triangulation::constrain (const std::vector<std::vector<Vertex *> > &contours)
 
   for (auto re = resolved_edges.begin (); re != resolved_edges.end (); ++re) {
     auto edge = re->first;
-    auto edges = re->second;
+    const auto &edges = re->second;
     for (auto e = edges.begin (); e != edges.end (); ++e) {
       (*e)->set_is_segment (true);
       Polygon *outer_tri = 0;
@@ -1443,10 +1597,39 @@ static bool is_skinny (const Polygon *tri, const TriangulationParameters &param)
   }
 }
 
+static bool min_edge_is_segment (const plc::Polygon *tri)
+{
+  double lmin = -1.0;
+  bool is_seg = false;
+
+  for (size_t i = 0; i < tri->size (); ++i) {
+
+    const plc::Edge *e = tri->edge (i);
+    double l = e->d ().length ();
+
+    if (lmin < 0 || l < lmin - db::epsilon) {
+      lmin = l;
+      is_seg = e->is_segment ();
+    } else if (l < lmin + db::epsilon) {
+      lmin = l;
+      if (! e->is_segment ()) {
+        //  on equal length, both min edges must be segments
+        is_seg = false;
+      }
+    }
+
+  }
+
+  return is_seg;
+}
+
 static bool is_invalid (const Polygon *tri, const TriangulationParameters &param)
 {
   if (is_skinny (tri, param)) {
-    return true;
+    //  skinny triangles constrained by two segments on their long sides can never by
+    //  fixed -> leave as is
+    auto nseg = tri->num_segments ();
+    return nseg < 2 || (nseg == 2 && min_edge_is_segment (tri));
   }
 
   double amax = param.max_area;
@@ -1611,123 +1794,122 @@ Triangulation::refine (const TriangulationParameters &parameters)
   }
 
   unsigned int nloop = 0;
-  std::list<tl::weak_ptr<Polygon> > new_triangles;
-  for (auto t = mp_graph->polygons ().begin (); t != mp_graph->polygons ().end (); ++t) {
-    new_triangles.push_back (t.operator-> ());
-  }
+  bool anything = true;
 
-  //  TODO: break if iteration gets stuck
-  while (nloop < parameters.max_iterations) {
+  while (nloop < parameters.max_iterations && anything) {
 
-    ++nloop;
-    if (tl::verbosity () >= parameters.base_verbosity + 10) {
-      tl::info << "Iteration " << nloop << " ..";
-    }
-
-    std::list<tl::weak_ptr<Polygon> > to_consider;
-    for (auto t = new_triangles.begin (); t != new_triangles.end (); ++t) {
-      if (t->get () && ! (*t)->is_outside () && is_invalid (t->get (), parameters)) {
-        to_consider.push_back (*t);
+    std::list<tl::weak_ptr<Polygon> > new_triangles;
+    for (auto t = mp_graph->polygons ().begin (); t != mp_graph->polygons ().end (); ++t) {
+      if (! t->is_outside () && is_invalid (t.operator-> (), parameters)) {
+        new_triangles.push_back (t.operator-> ());
       }
     }
 
-    if (to_consider.empty ()) {
-      break;
-    }
+    anything = false;
 
-    if (tl::verbosity () >= parameters.base_verbosity + 10) {
-      tl::info << to_consider.size() << " triangles to consider";
-    }
+    while (nloop < parameters.max_iterations && ! new_triangles.empty ()) {
 
-    new_triangles.clear ();
-
-    for (auto t = to_consider.begin (); t != to_consider.end (); ++t) {
-
-      if (! t->get ()) {
-        //  triangle got removed during loop
-        continue;
+      ++nloop;
+      if (tl::verbosity () >= parameters.base_verbosity + 10) {
+        tl::info << "Iteration " << nloop << " ..";
       }
 
-      auto cr = (*t)->circumcircle();
-      auto center = cr.first;
+      std::list<tl::weak_ptr<Polygon> > to_consider;
+      to_consider.swap (new_triangles);
 
-      int s = (*t)->contains (center);
-      if (s >= 0) {
+      if (tl::verbosity () >= parameters.base_verbosity + 10) {
+        tl::info << to_consider.size() << " triangles to consider";
+      }
 
-        if (s > 0) {
+      for (auto t = to_consider.begin (); t != to_consider.end (); ++t) {
 
-          //  Snap the center to a segment center if "close" to it.
-          //  This avoids generating very skinny triangles that can't be fixed as the
-          //  segment cannot be flipped. This a part of the issue #1996 problem.
-          for (unsigned int i = 0; i < 3; ++i) {
-            if ((*t)->edge (i)->is_segment ()) {
-              auto e = (*t)->edge (i)->edge ();
-              auto c = e.p1 () + e.d () * 0.5;
-              if (c.distance (center) < e.length () * 0.5 * snap_to_edge_center - db::epsilon) {
-                center = c;
-                break;
+        if (! t->get ()) {
+          //  triangle got removed during loop
+          continue;
+        }
+
+        auto cr = (*t)->circumcircle();
+        auto center = cr.first;
+
+        int s = (*t)->contains (center);
+        if (s >= 0) {
+
+          if (s > 0) {
+
+            //  Snap the center to a segment center if "close" to it.
+            //  This avoids generating very skinny triangles that can't be fixed as the
+            //  segment cannot be flipped. This a part of the issue #1996 problem.
+            for (unsigned int i = 0; i < 3; ++i) {
+              if ((*t)->edge (i)->is_segment ()) {
+                auto e = (*t)->edge (i)->edge ();
+                auto c = e.p1 () + e.d () * 0.5;
+                if (c.distance (center) < e.length () * 0.5 * snap_to_edge_center - db::epsilon) {
+                  center = c;
+                  break;
+                }
               }
             }
+
           }
-
-        }
-
-        if (tl::verbosity () >= parameters.base_verbosity + 20) {
-          tl::info << "Inserting in-triangle center " << center.to_string () << " of " << (*t)->to_string (true);
-        }
-        insert_point (center, &new_triangles);
-
-      } else {
-
-        Vertex *vstart = 0;
-        for (unsigned int i = 0; i < 3; ++i) {
-          Edge *edge = (*t)->edge (i);
-          vstart = (*t)->opposite (edge);
-          if (edge->side_of (*vstart) * edge->side_of (center) < 0) {
-            break;
-          }
-        }
-
-        Edge *edge = find_closest_edge (center, vstart, true /*inside only*/);
-        tl_assert (edge != 0);
-
-        if ((! edge->is_segment () && (edge->side_of (center) < 0 ? edge->left () : edge->right ()) != 0 /*center is inside*/)
-            || (edge->is_segment () && edge->side_of (*vstart) * edge->side_of (center) >= 0)) {
 
           if (tl::verbosity () >= parameters.base_verbosity + 20) {
-            tl::info << "Inserting out-of-triangle center " << center << " of " << (*t)->to_string (true);
+            tl::info << "Inserting in-triangle center " << center.to_string () << " of " << (*t)->to_string (true);
           }
           insert_point (center, &new_triangles);
 
         } else {
 
-          double sr = edge->d ().length () * 0.5;
-          if (sr >= parameters.min_length) {
+          Vertex *vstart = 0;
+          for (unsigned int i = 0; i < 3; ++i) {
+            Edge *edge = (*t)->edge (i);
+            vstart = (*t)->opposite (edge);
+            if (edge->side_of (*vstart) * edge->side_of (center) < 0) {
+              break;
+            }
+          }
 
-            db::DPoint pnew = *edge->v1 () + edge->d () * 0.5;
+          Edge *edge = find_closest_edge (center, vstart, true /*inside only*/);
+          tl_assert (edge != 0);
+
+          if ((! edge->is_segment () && (edge->side_of (center) < 0 ? edge->left () : edge->right ()) != 0 /*center is inside*/)
+              || (edge->is_segment () && edge->side_of (*vstart) * edge->side_of (center) >= 0)) {
 
             if (tl::verbosity () >= parameters.base_verbosity + 20) {
-              tl::info << "Split edge " << edge->to_string (true) << " at " << pnew.to_string ();
+              tl::info << "Inserting out-of-triangle center " << center << " of " << (*t)->to_string (true);
             }
-            Vertex *vnew = insert_point (pnew, &new_triangles);
-            auto vertexes_in_diametral_circle = find_points_around (vnew, sr);
+            insert_point (center, &new_triangles);
 
-            std::vector<Vertex *> to_delete;
-            for (auto v = vertexes_in_diametral_circle.begin (); v != vertexes_in_diametral_circle.end (); ++v) {
-              bool has_segment = false;
-              for (auto e = (*v)->begin_edges (); e != (*v)->end_edges () && ! has_segment; ++e) {
-                has_segment = (*e)->is_segment ();
-              }
-              if (! has_segment && ! (*v)->is_precious ()) {
-                to_delete.push_back (*v);
-              }
-            }
+          } else {
 
-            if (tl::verbosity () >= parameters.base_verbosity + 20) {
-              tl::info << "  -> found " << to_delete.size () << " vertexes to remove";
-            }
-            for (auto v = to_delete.begin (); v != to_delete.end (); ++v) {
-              remove (*v, &new_triangles);
+            double sr = edge->d ().length () * 0.5;
+            if (sr >= parameters.min_length) {
+
+              db::DPoint pnew = *edge->v1 () + edge->d () * 0.5;
+
+              if (tl::verbosity () >= parameters.base_verbosity + 20) {
+                tl::info << "Split edge " << edge->to_string (true) << " at " << pnew.to_string ();
+              }
+              Vertex *vnew = insert_point (pnew, &new_triangles);
+              auto vertexes_in_diametral_circle = find_points_around (vnew, sr);
+
+              std::vector<Vertex *> to_delete;
+              for (auto v = vertexes_in_diametral_circle.begin (); v != vertexes_in_diametral_circle.end (); ++v) {
+                bool has_segment = false;
+                for (auto e = (*v)->begin_edges (); e != (*v)->end_edges () && ! has_segment; ++e) {
+                  has_segment = (*e)->is_segment ();
+                }
+                if (! has_segment && ! (*v)->is_precious ()) {
+                  to_delete.push_back (*v);
+                }
+              }
+
+              if (tl::verbosity () >= parameters.base_verbosity + 20) {
+                tl::info << "  -> found " << to_delete.size () << " vertexes to remove";
+              }
+              for (auto v = to_delete.begin (); v != to_delete.end (); ++v) {
+                remove (*v, &new_triangles);
+              }
+
             }
 
           }
@@ -1735,6 +1917,19 @@ Triangulation::refine (const TriangulationParameters &parameters)
         }
 
       }
+
+      if (! new_triangles.empty ()) {
+        anything = true;
+      }
+
+      //  for the next iteration consider only triangles that are invalid
+      to_consider.clear ();
+      for (auto t = new_triangles.begin (); t != new_triangles.end (); ++t) {
+        if (t->get () && ! (*t)->is_outside () && is_invalid (t->get (), parameters)) {
+          to_consider.push_back (*t);
+        }
+      }
+      new_triangles.swap (to_consider);
 
     }
 

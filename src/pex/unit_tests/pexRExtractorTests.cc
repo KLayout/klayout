@@ -254,3 +254,4 @@ TEST(network_simplify4)
     "R V1 V4 1"
   );
 }
+

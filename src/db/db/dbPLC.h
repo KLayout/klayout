@@ -92,6 +92,11 @@ public:
   Vertex &operator= (const Vertex &v);
 
   /**
+   *  @brief Gets a value indicating whether none of the attached edges is "outside" or on the outline - i.e. the vertex is inside
+   */
+  bool is_inside () const;
+
+  /**
    *  @brief Gets a value indicating whether any of the attached edges is "outside"
    */
   bool is_outside () const;

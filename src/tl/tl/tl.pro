@@ -87,6 +87,7 @@ HEADERS = \
     tlLog.h \
     tlObject.h \
     tlObjectCollection.h \
+    tlPointerToId.h \
     tlProgress.h \
     tlPixelBuffer.h \
     tlResources.h \

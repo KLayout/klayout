@@ -100,6 +100,17 @@ Vertex &Vertex::operator= (const Vertex &v)
 }
 
 bool
+Vertex::is_inside () const
+{
+  for (auto e = mp_edges.begin (); e != mp_edges.end (); ++e) {
+    if ((*e)->is_outside () || (*e)->is_segment ()) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool
 Vertex::is_outside () const
 {
   for (auto e = mp_edges.begin (); e != mp_edges.end (); ++e) {

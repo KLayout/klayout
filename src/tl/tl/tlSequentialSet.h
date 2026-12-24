@@ -29,6 +29,7 @@
 #include <vector>
 #include <set>
 #include <map>
+#include <cstdint>
 
 namespace tl
 {

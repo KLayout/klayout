@@ -175,16 +175,15 @@ end;
     l2n.register(rsd, "sd")
 
     # Intra-layer
-    l2n.connect(rsd)
     l2n.connect(rpoly)
     l2n.connect(rdiff_cont)
     l2n.connect(rpoly_cont)
     l2n.connect(rmetal1)
     l2n.connect(rvia1)
     l2n.connect(rmetal2)
+    l2n.connect(rsd)
 
     # Inter-layer
-    l2n.connect(rsd,        rdiff_cont)
     l2n.connect(rpoly,      rpoly_cont)
     l2n.connect(rpoly_cont, rmetal1)
     l2n.connect(rdiff_cont, rmetal1)
@@ -193,6 +192,7 @@ end;
     l2n.connect(rpoly,      rpoly_lbl)     #  attaches labels
     l2n.connect(rmetal1,    rmetal1_lbl)   #  attaches labels
     l2n.connect(rmetal2,    rmetal2_lbl)   #  attaches labels
+    l2n.connect(rsd,        rdiff_cont)
 
     # Perform netlist extraction
     l2n.extract_netlist()
@@ -200,10 +200,10 @@ end;
     self.assertEqual(str(l2n.netlist()), """circuit TRANS ($1=$1,$2=$2,$3=$3);
 end;
 circuit INV2 (IN=IN,$2=$2,OUT=OUT,$4=$4,$5=$5);
-  subcircuit TRANS $1 ($1=$4,$2=$2,$3=IN);
-  subcircuit TRANS $2 ($1=$5,$2=$2,$3=IN);
-  subcircuit TRANS $3 ($1=OUT,$2=$5,$3=$2);
-  subcircuit TRANS $4 ($1=OUT,$2=$4,$3=$2);
+  subcircuit TRANS $1 ($1=$2,$2=$4,$3=IN);
+  subcircuit TRANS $2 ($1=$2,$2=$5,$3=IN);
+  subcircuit TRANS $3 ($1=$5,$2=OUT,$3=$2);
+  subcircuit TRANS $4 ($1=$4,$2=OUT,$3=$2);
 end;
 circuit RINGO ();
   subcircuit INV2 $1 (IN=$I18,$2=FB,OUT=OSC,$4=VSS,$5=VDD);

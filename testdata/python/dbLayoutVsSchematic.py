@@ -182,7 +182,7 @@ class DBLayoutVsSchematicTests(unittest.TestCase):
 
     lvs = pya.LayoutVsSchematic()
 
-    infile = os.path.join(ut_testsrc, "testdata", "lvs", "inv2.lvsdb")
+    infile = os.path.join(ut_testsrc, "testdata", "lvs", "issue_2560.lvsdb")
     lvs.read(infile)
 
     pair = list(lvs.xref().each_circuit_pair())[0]

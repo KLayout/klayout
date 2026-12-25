@@ -10,8 +10,8 @@ layout(
 
  # Mask layers
  layer(l1 '73/0')
- layer(l3 '44/0')
  layer(l2 '37/0')
+ layer(l3 '44/0')
  layer(l4 '36/0')
  layer(l5 '35/0')
  layer(l6 '34/0')
@@ -28,21 +28,21 @@ layout(
 
  # Mask layer connectivity
  connect(l1 l1 l2)
+ connect(l2 l2 l1 l3 l4)
  connect(l3 l3 l2)
- connect(l2 l1 l3 l2 l4)
- connect(l4 l2 l4 l5)
- connect(l5 l4 l5 l6)
- connect(l6 l5 l6 l7)
- connect(l7 l6 l7 l8)
- connect(l8 l7 l8 l9)
- connect(l9 l8 l9 l10)
- connect(l10 l9 l10 l11 l12)
- connect(l11 l10 l11)
- connect(l12 l10 l12 l13)
- connect(l13 l12 l13 l14)
- connect(l14 l13 l14 l15 l16)
- connect(l15 l14 l15)
- connect(l16 l14 l16)
+ connect(l4 l4 l2 l5)
+ connect(l5 l5 l4 l6)
+ connect(l6 l6 l5 l7)
+ connect(l7 l7 l6 l8)
+ connect(l8 l8 l7 l9)
+ connect(l9 l9 l8 l10)
+ connect(l10 l10 l9 l11 l12)
+ connect(l11 l11 l10)
+ connect(l12 l12 l10 l13)
+ connect(l13 l13 l12 l14)
+ connect(l14 l14 l13 l15 l16)
+ connect(l15 l15 l14)
+ connect(l16 l16 l14)
 
  # Circuit section
  # Circuits are the hierarchical building blocks of the netlist.

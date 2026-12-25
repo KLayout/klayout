@@ -36,19 +36,19 @@ class DBHierNetworkProcessor_TestClass < TestBase
     assert_equal(conn.to_s, "1:1")
 
     conn.connect(0, 1)
-    assert_equal(conn.to_s, "0:1\n1:0,1")
+    assert_equal(conn.to_s, "1:1,0\n0:1")
 
     conn.soft_connect(0, 2)
-    assert_equal(conn.to_s, "0:1,2-S\n1:0,1\n2:0+S")
+    assert_equal(conn.to_s, "1:1,0\n0:1,2-S\n2:0+S")
 
     gid1 = conn.connect_global(0, "GLOBAL1")
     assert_equal(gid1, 0)
     assert_equal(conn.global_net_name(gid1), "GLOBAL1")
     assert_equal(conn.global_net_id("GLOBAL1"), 0)
-    assert_equal(conn.to_s, "0:1,2-S\nG0:0\n1:0,1\n2:0+S")
+    assert_equal(conn.to_s, "1:1,0\n0:1,2-S\nG0:0\n2:0+S")
 
     conn.soft_connect_global(1, "GLOBAL1")
-    assert_equal(conn.to_s, "0:1,2-S\nG0:0\n1:0,1\nG1:0-S\n2:0+S")
+    assert_equal(conn.to_s, "1:1,0\nG1:0-S\n0:1,2-S\nG0:0\n2:0+S")
 
   end
 

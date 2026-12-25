@@ -92,6 +92,7 @@ HEADERS = \
     tlResources.h \
     tlReuseVector.h \
     tlScriptError.h \
+    tlSequentialSet.h \
     tlSleep.h \
     tlStableVector.h \
     tlStaticObjects.h \

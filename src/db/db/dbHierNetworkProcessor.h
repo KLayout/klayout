@@ -33,6 +33,7 @@
 #include "tlEquivalenceClusters.h"
 #include "tlAssert.h"
 #include "tlSList.h"
+#include "tlSequentialSet.h"
 
 #include <map>
 #include <list>
@@ -60,11 +61,11 @@ class DeepLayer;
 class DB_PUBLIC Connectivity
 {
 public:
-  typedef std::set<unsigned int> all_layers_type;
+  typedef tl::sequential_set<unsigned int> all_layers_type;
   typedef all_layers_type::const_iterator all_layer_iterator;
-  typedef std::map<unsigned int, int> layers_type;
+  typedef tl::sequential_map<unsigned int, int> layers_type;
   typedef layers_type::const_iterator layer_iterator;
-  typedef std::map<unsigned int, int> global_nets_type;
+  typedef tl::sequential_map<unsigned int, int> global_nets_type;
   typedef global_nets_type::const_iterator global_nets_iterator;
 
   /**
@@ -253,6 +254,19 @@ public:
    */
   template <class T>
   bool interact (const db::Cell &a, const T &ta, const db::Cell &b, const T &tb) const;
+
+  /**
+   *  @brief Registers a layer
+   *
+   *  Registering a layer makes it part of the part of the layer list
+   *  (see begin_layers/end_layers), but does not imply any connection.
+   *  Registering is useful to establish layers in a certain sequence
+   *  as begin_layers/end_layers will report the layers in the order
+   *  or registration. A second registration will be ignored.
+   *
+   *  "connect" will implicitly register if not done yet.
+   */
+  void register_layer (unsigned int l);
 
 private:
   all_layers_type m_all_layers;

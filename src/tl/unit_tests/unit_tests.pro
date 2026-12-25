@@ -36,6 +36,7 @@ SOURCES = \
   tlPixelBufferTests.cc \
   tlResourcesTests.cc \
   tlReuseVectorTests.cc \
+  tlSequentialSetTests.cc \
   tlStableVectorTests.cc \
   tlStreamTests.cc \
   tlStringTests.cc \

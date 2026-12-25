@@ -373,7 +373,7 @@ void std_writer_impl<Keys>::write (bool nested, TokenizedOutput &stream, std::ma
     if (! Keys::is_short ()) {
       stream << endl << "# Mask layers" << endl;
     }
-    for (db::Connectivity::all_layer_iterator l = mp_l2n->connectivity ().begin_layers (); l != mp_l2n->connectivity ().end_layers (); ++l) {
+    for (auto l = mp_l2n->connectivity ().begin_layers (); l != mp_l2n->connectivity ().end_layers (); ++l) {
       TokenizedOutput out (stream, Keys::layer_key);
       out << name_for_layer (mp_l2n, *l);
       db::LayerProperties lp = ly->get_properties (*l);
@@ -386,7 +386,7 @@ void std_writer_impl<Keys>::write (bool nested, TokenizedOutput &stream, std::ma
     if (! Keys::is_short ()) {
       stream << endl << "# Mask layer connectivity" << endl;
     }
-    for (db::Connectivity::all_layer_iterator l = mp_l2n->connectivity ().begin_layers (); l != mp_l2n->connectivity ().end_layers (); ++l) {
+    for (auto l = mp_l2n->connectivity ().begin_layers (); l != mp_l2n->connectivity ().end_layers (); ++l) {
 
       db::Connectivity::layer_iterator ce = mp_l2n->connectivity ().end_connected (*l);
       db::Connectivity::layer_iterator cb = mp_l2n->connectivity ().begin_connected (*l);
@@ -419,7 +419,7 @@ void std_writer_impl<Keys>::write (bool nested, TokenizedOutput &stream, std::ma
     }
 
     any = false;
-    for (db::Connectivity::all_layer_iterator l = mp_l2n->connectivity ().begin_layers (); l != mp_l2n->connectivity ().end_layers (); ++l) {
+    for (auto l = mp_l2n->connectivity ().begin_layers (); l != mp_l2n->connectivity ().end_layers (); ++l) {
 
       db::Connectivity::global_nets_iterator ge = mp_l2n->connectivity ().end_global_connections (*l);
       db::Connectivity::global_nets_iterator gb = mp_l2n->connectivity ().begin_global_connections (*l);
@@ -690,7 +690,7 @@ void std_writer_impl<Keys>::write (TokenizedOutput &stream, const db::Net &net, 
 
     reset_geometry_ref ();
 
-    for (db::Connectivity::all_layer_iterator l = conn.begin_layers (); l != conn.end_layers (); ++l) {
+    for (auto l = conn.begin_layers (); l != conn.end_layers (); ++l) {
 
       db::cell_index_type cci = circuit->cell_index ();
       db::cell_index_type prev_ci = cci;
@@ -811,7 +811,7 @@ void std_writer_impl<Keys>::write (TokenizedOutput &stream, const db::DeviceAbst
 
     bool any = false;
 
-    for (db::Connectivity::all_layer_iterator l = conn.begin_layers (); l != conn.end_layers (); ++l) {
+    for (auto l = conn.begin_layers (); l != conn.end_layers (); ++l) {
 
       size_t cid = device_abstract.cluster_id_for_terminal (t->id ());
       if (cid == 0) {

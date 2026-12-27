@@ -25,6 +25,7 @@
 #include "layLayoutView.h"
 #include "layLayoutHandle.h"
 #include "layDispatcher.h"
+#include "layLayerControlPanel.h"
 #include "dbLayout.h"
 
 #include <QDialog>
@@ -60,7 +61,7 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
   //  NOTE: without a plugin parent, the view acts as its own dispatcher. This way, the context
   //  menus belong to the view widget and not to the main window. Otherwise they are not
   //  positioned correctly on Wayland, where popups are placed relative to their parent's window.
-  unsigned int options = lay::LayoutView::LV_NoLibrariesView | lay::LayoutView::LV_NoEditorOptionsPanel | lay::LayoutView::LV_NoBookmarksView;
+  unsigned int options = lay::LayoutView::LV_ForModalView | lay::LayoutView::LV_NoLibrariesView | lay::LayoutView::LV_NoEditorOptionsPanel | lay::LayoutView::LV_NoBookmarksView;
   lay::LayoutViewWidget *view_widget = new lay::LayoutViewWidget (0, false, 0, 0, options);
   lay::LayoutView *view = view_widget->view ();
 
@@ -87,9 +88,18 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
     splitter->addWidget (view_widget->hierarchy_control_frame ());
   }
   splitter->addWidget (view_widget);
+
+  QSplitter *layer_splitter = new QSplitter (Qt::Vertical, &dialog);
+  splitter->addWidget (layer_splitter);
+
   if (view_widget->layer_control_frame ()) {
-    splitter->addWidget (view_widget->layer_control_frame ());
+    layer_splitter->addWidget (view_widget->layer_control_frame ());
   }
+  if (view_widget->layer_toolbox_frame ()) {
+    layer_splitter->addWidget (view_widget->layer_toolbox_frame ());
+  }
+
+  layer_splitter->setStretchFactor (0, 1);
 
   splitter->setStretchFactor (splitter->indexOf (view_widget), 1);
 

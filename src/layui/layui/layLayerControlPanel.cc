@@ -1707,7 +1707,7 @@ LayerControlPanel::set_no_stipples (bool ns)
   if (m_no_stipples != ns) {
     m_no_stipples = ns;
     m_no_stipples_label->setVisible (ns);
-    m_do_update_content_dm ();
+    schedule_update_content ();
   }
 }
 
@@ -1733,7 +1733,7 @@ void
 LayerControlPanel::update_hidden_flags ()
 {
   m_hidden_flags_need_update = true;
-  m_do_update_content_dm ();
+  schedule_update_content ();
 }
 
 void
@@ -1815,7 +1815,19 @@ LayerControlPanel::cancel_updates ()
 void
 LayerControlPanel::end_updates ()
 {
-  m_do_update_content_dm ();
+  schedule_update_content ();
+}
+
+void
+LayerControlPanel::schedule_update_content ()
+{
+  if ((mp_view->options () & lay::LayoutViewBase::LV_ForModalView) != 0) {
+    //  For a modal view, no deferred methods are available, hence we
+    //  don't defer update events
+    do_update_content ();
+  } else {
+    m_do_update_content_dm ();
+  }
 }
 
 void 
@@ -1823,7 +1835,7 @@ LayerControlPanel::set_phase (int phase)
 {
   if (m_phase != phase) {
     m_phase = phase;
-    m_do_update_content_dm ();
+    schedule_update_content ();
   }
 }
 
@@ -2117,7 +2129,7 @@ LayerControlPanel::redo (db::Op *op)
 void
 LayerControlPanel::signal_resolution_changed ()
 {
-  m_do_update_content_dm ();
+  schedule_update_content ();
 }
 
 void 
@@ -2184,7 +2196,7 @@ LayerControlPanel::update_required (int f)
     m_hidden_flags_need_update = true;
   }
 
-  m_do_update_content_dm ();
+  schedule_update_content ();
 }
 
 void

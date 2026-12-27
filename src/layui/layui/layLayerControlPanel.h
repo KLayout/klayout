@@ -436,6 +436,7 @@ private:
   void signal_vp_changed ();
   void signal_resolution_changed ();
 
+  void schedule_update_content ();
   void do_update_content ();
   void do_update_visibility ();
   void do_update_hidden_flags ();

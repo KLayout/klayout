@@ -65,6 +65,14 @@ public:
    */
   void set_inspector (gsi::Inspector *inspector);
 
+  /**
+   *  @brief Gets a value indicating whether the model inspector view is active
+   */
+  bool modal_dialog_visible () const
+  {
+    return m_in_modal_dialog;
+  }
+
 public slots:
   /**
    *  @brief Sets or resets the "show all" flag
@@ -75,17 +83,19 @@ public slots:
 
 private slots:
   void expanded (QTreeWidgetItem *item);
+  void inspector_button_clicked ();
 
 private:
+  void update_inspector_button (QTreeWidgetItem *item, const tl::Variant &value);
   void sync (QTreeWidgetItem *item, gsi::Inspector *inspector, bool fresh);
   void sync_item (QTreeWidgetItem *parent, gsi::Inspector *inspector, const QString &key, size_t index, int pos, bool fresh);
   void sync (bool fresh);
 
   std::unique_ptr<gsi::Inspector> mp_inspector;
   bool m_show_all;
+  bool m_in_modal_dialog;
 };
 
 }
 
 #endif
-

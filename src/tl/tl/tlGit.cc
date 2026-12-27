@@ -125,7 +125,11 @@ fetch_progress (const git_transfer_progress *stats, void *payload)
   return 0;
 }
 
+#if LIBGIT2_VER_MAJOR >= 2
+static int
+#else
 static void
+#endif
 checkout_progress(const char * /*path*/, size_t cur, size_t tot, void *payload)
 {
   tl::RelativeProgress *progress = reinterpret_cast<tl::RelativeProgress *> (payload);
@@ -134,8 +138,14 @@ checkout_progress(const char * /*path*/, size_t cur, size_t tot, void *payload)
   size_t count = size_t (5000.0 * double (cur) / double (std::max (size_t (1), tot)) + 1e-10);
   try {
     progress->set (count + 5000u);
+#if LIBGIT2_VER_MAJOR >= 2
+    return 0;
+#endif
   } catch (...) {
-    //  ignore cancel requests (TODO: how to stop?)
+    //  ignore cancel requests or stop with libgit2 >=2.x
+#if LIBGIT2_VER_MAJOR >= 2
+    return 1;
+#endif
   }
 }
 

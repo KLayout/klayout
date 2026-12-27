@@ -10,15 +10,15 @@ layout(
 
  # Mask layers
  layer(l1 '1/0')
+ layer(l2 '10/0')
  layer(l3 '2/0')
  layer(l4 '3/0')
- layer(l2 '10/0')
 
  # Mask layer connectivity
- connect(l1 l1 l3 l2)
- connect(l3 l1 l3 l4)
- connect(l4 l3 l4)
- connect(l2 l1 l2)
+ connect(l1 l1 l2 l3)
+ connect(l2 l2 l1)
+ connect(l3 l3 l1 l4)
+ connect(l4 l4 l3)
 
  # Circuit section
  # Circuits are the hierarchical building blocks of the netlist.
@@ -99,10 +99,10 @@ layout(
    rect(l1 (-500 -2000) (3500 3000))
    rect(l1 (-1500 -1500) (0 0))
    rect(l1 (-18500 -500) (3500 1000))
-   rect(l3 (6500 -1000) (1000 1000))
+   rect(l2 (-3500 -1000) (1000 1000))
+   rect(l3 (9000 -1000) (1000 1000))
    rect(l3 (-8500 -1000) (1000 1000))
    rect(l4 (-1000 -1000) (8500 1000))
-   rect(l2 (-11000 -1000) (1000 1000))
   )
 
   # Subcircuits and their connections

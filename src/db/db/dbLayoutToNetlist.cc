@@ -291,6 +291,21 @@ void LayoutToNetlist::reset_extracted ()
   }
 }
 
+void LayoutToNetlist::register_layer_for_connection (const db::Region &l)
+{
+  reset_extracted ();
+
+  if (! is_persisted (l)) {
+    register_layer (l);
+  }
+
+  //  we need to keep a reference, so we can safely delete the region
+  db::DeepLayer dl = deep_layer_of (l);
+  m_dlrefs.insert (dl);
+
+  m_conn.register_layer (dl.layer ());
+}
+
 void LayoutToNetlist::connect (const db::Region &l)
 {
   reset_extracted ();
@@ -1216,11 +1231,11 @@ LayoutToNetlist::create_layermap (db::Layout &target_layout, int ln) const
 
   std::set<unsigned int> layers_to_copy;
   const db::Connectivity &conn = connectivity ();
-  for (db::Connectivity::all_layer_iterator layer = conn.begin_layers (); layer != conn.end_layers (); ++layer) {
+  for (auto layer = conn.begin_layers (); layer != conn.end_layers (); ++layer) {
     layers_to_copy.insert (*layer);
   }
 
-  for (std::set<unsigned int>::const_iterator l = layers_to_copy.begin (); l != layers_to_copy.end (); ++l) {
+  for (auto l = layers_to_copy.begin (); l != layers_to_copy.end (); ++l) {
     const db::LayerProperties &lp = source_layout.get_properties (*l);
     if (! lp.is_null ()) {
       unsigned int tl = target_layout.insert_layer (lp);

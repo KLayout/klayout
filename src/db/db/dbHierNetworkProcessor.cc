@@ -114,12 +114,18 @@ Connectivity::Connectivity (edge_connectivity_type ec)
 }
 
 void
+Connectivity::register_layer (unsigned int l)
+{
+  m_all_layers.insert (l);
+}
+
+void
 Connectivity::soft_connect (unsigned int la, unsigned int lb)
 {
   m_connected [la][lb] = -1;
   m_connected [lb][la] = 1;
-  m_all_layers.insert (la);
-  m_all_layers.insert (lb);
+  register_layer (la);
+  register_layer (lb);
 }
 
 void
@@ -127,15 +133,15 @@ Connectivity::connect (unsigned int la, unsigned int lb)
 {
   m_connected [la][lb] = 0;
   m_connected [lb][la] = 0;
-  m_all_layers.insert (la);
-  m_all_layers.insert (lb);
+  register_layer (la);
+  register_layer (lb);
 }
 
 void
 Connectivity::connect (unsigned int l)
 {
   m_connected [l][l] = 0;
-  m_all_layers.insert (l);
+  register_layer (l);
 }
 
 void
@@ -185,7 +191,7 @@ Connectivity::connect_global (unsigned int l, const std::string &gn)
 {
   size_t id = global_net_id (gn);
   m_global_connections [l][id] = 0;
-  m_all_layers.insert (l);
+  register_layer (l);
   return id;
 }
 
@@ -194,7 +200,7 @@ Connectivity::soft_connect_global (unsigned int l, const std::string &gn)
 {
   size_t id = global_net_id (gn);
   m_global_connections [l][id] = -1;
-  m_all_layers.insert (l);
+  register_layer (l);
   return id;
 }
 
@@ -1469,7 +1475,7 @@ local_clusters<T>::build_clusters (const db::Cell &cell, const db::Connectivity 
   attr_accessor<T> attr;
   db::ShapeIterator::flags_type shape_flags = get_shape_flags<T> () ();
 
-  for (db::Connectivity::all_layer_iterator l = conn.begin_layers (); l != conn.end_layers (); ++l) {
+  for (auto l = conn.begin_layers (); l != conn.end_layers (); ++l) {
     const db::Shapes &shapes = cell.shapes (*l);
     for (db::Shapes::shape_iterator s = shapes.begin (shape_flags); ! s.at_end (); ++s) {
       bs.insert (heap (*s), std::make_pair (*l, attr (*s)));
@@ -2183,7 +2189,7 @@ private:
     //  reject the pair
 
     bool any = false;
-    for (db::Connectivity::all_layer_iterator la = mp_conn->begin_layers (); la != mp_conn->end_layers () && ! any; ++la) {
+    for (auto la = mp_conn->begin_layers (); la != mp_conn->end_layers () && ! any; ++la) {
       db::box_convert<db::CellInst, true> bca (*mp_layout, *la);
       box_type bb1 = i1.cell_inst ().bbox (bca).transformed (t1);
       if (! bb1.empty ()) {

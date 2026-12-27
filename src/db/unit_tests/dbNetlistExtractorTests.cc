@@ -3758,13 +3758,13 @@ TEST(17_MultiplePolygonsForDeviceTerminalWithSoftConnect)
   CHECKPOINT ();
   EXPECT_EQ (nl.to_string (),
     "circuit TOP ();\n"
-    "  device DEV $1 (A=$1) ();\n"
+    "  device DEV $1 (A=$2) ();\n"
     "  device DEV $2 (A=$5) ();\n"
     "  device DEV $3 (A=$6) ();\n"
-    "  device SOFT $4 (A=$1,C=ABC) (A=0,P=0);\n"
+    "  device SOFT $4 (A=$2,C=ABC) (A=0,P=0);\n"
     "  device SOFT $5 (A=$6,C=ABC) (A=0,P=0);\n"
-    "  device SOFT $6 (A=$1,C=$4) (A=0,P=0);\n"
-    "  device SOFT $7 (A=$5,C=$4) (A=0,P=0);\n"
+    "  device SOFT $6 (A=$2,C=$3) (A=0,P=0);\n"
+    "  device SOFT $7 (A=$5,C=$3) (A=0,P=0);\n"
     "end;\n"
   );
 
@@ -3779,13 +3779,13 @@ TEST(17_MultiplePolygonsForDeviceTerminalWithSoftConnect)
   CHECKPOINT ();
   EXPECT_EQ (nl.to_string (),
     "circuit TOP (ABC=ABC);\n"
-    "  device DEV $1 (A=$1) ();\n"
+    "  device DEV $1 (A=$2) ();\n"
     "  device DEV $2 (A=$5) ();\n"
     "  device DEV $3 (A=$6) ();\n"
-    "  device SOFT $4 (A=$1,C=ABC) (A=0,P=0);\n"
+    "  device SOFT $4 (A=$2,C=ABC) (A=0,P=0);\n"
     "  device SOFT $5 (A=$6,C=ABC) (A=0,P=0);\n"
-    "  device SOFT $6 (A=$1,C=$4) (A=0,P=0);\n"
-    "  device SOFT $7 (A=$5,C=$4) (A=0,P=0);\n"
+    "  device SOFT $6 (A=$2,C=$3) (A=0,P=0);\n"
+    "  device SOFT $7 (A=$5,C=$3) (A=0,P=0);\n"
     "end;\n"
   );
 

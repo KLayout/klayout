@@ -175,16 +175,15 @@ end;
     l2n.register(rsd, "sd")
 
     # Intra-layer
-    l2n.connect(rsd)
     l2n.connect(rpoly)
     l2n.connect(rdiff_cont)
     l2n.connect(rpoly_cont)
     l2n.connect(rmetal1)
     l2n.connect(rvia1)
     l2n.connect(rmetal2)
+    l2n.connect(rsd)
 
     # Inter-layer
-    l2n.connect(rsd,        rdiff_cont)
     l2n.connect(rpoly,      rpoly_cont)
     l2n.connect(rpoly_cont, rmetal1)
     l2n.connect(rdiff_cont, rmetal1)
@@ -193,6 +192,7 @@ end;
     l2n.connect(rpoly,      rpoly_lbl)     #  attaches labels
     l2n.connect(rmetal1,    rmetal1_lbl)   #  attaches labels
     l2n.connect(rmetal2,    rmetal2_lbl)   #  attaches labels
+    l2n.connect(rsd,        rdiff_cont)
 
     # Perform netlist extraction
     l2n.extract_netlist()

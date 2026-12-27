@@ -389,6 +389,8 @@ void LayoutToNetlistStandardReader::read_netlist (db::Netlist *netlist, db::Layo
       }
 
       std::unique_ptr<db::Region> region (l2n->make_layer (layer));
+      l2n->register_layer_for_connection (*region);   //  -> layer order is as in file
+
       if (! lspec.empty ()) {
         unsigned int layer_index = l2n->layer_of (*region);
         tl::Extractor ex (lspec.c_str ());

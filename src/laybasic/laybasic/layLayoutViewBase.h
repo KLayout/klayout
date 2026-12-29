@@ -285,6 +285,15 @@ public:
   virtual void switch_mode (int m);
 
   /**
+   *  @brief Switches the mode - implementation of Dispatcher interface
+   *
+   *  This method is only called if the LayoutView is the root dispatcher
+   *  (e.g. if embedded in a modal context).
+   *  This version also needs to manage the toolbar menu.
+   */
+  virtual void select_mode (int m);
+
+  /**
    *  @brief Gets the name of the active mode
    */
   std::string mode_name () const;

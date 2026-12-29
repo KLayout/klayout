@@ -301,7 +301,24 @@ PluginDeclaration::remove_menu_items (Dispatcher *dispatcher)
   m_menu_actions.clear ();
 }
 
-void 
+void
+PluginDeclaration::menu_select_mode (lay::AbstractMenu *menu, int mode)
+{
+  if (! menu) {
+    return;
+  }
+
+  //  Update the actions by checking the one that is selected programmatically. Use the toolbar menu for reference.
+  std::vector<std::string> items = menu->items ("@toolbar");
+  for (std::vector<std::string>::const_iterator i = items.begin (); i != items.end (); ++i) {
+    Action *a = menu->action (*i);
+    if (a->is_checkable()) {
+      a->set_checked (a->is_for_mode (mode));
+    }
+  }
+}
+
+void
 PluginDeclaration::set_editable_enabled (bool f)
 {
   if (f != m_editable_enabled) {

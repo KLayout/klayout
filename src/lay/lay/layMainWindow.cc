@@ -1699,17 +1699,7 @@ MainWindow::select_mode (int m)
       (*vp)->view ()->mode (m);
     }
 
-    //  Update the actions by checking the one that is selected programmatically. Use the toolbar menu for reference.
-    //  TODO: this code needs to be kept aligned with the implementation of PluginDeclaration::init_menu ()
-    //  It's not easy to move the functionality to PluginDeclaration because some of the modes are not mapped to
-    //  Plugin's yet (selection, move).
-    std::vector<std::string> items = menu ()->items ("@toolbar");
-    for (std::vector<std::string>::const_iterator i = items.begin (); i != items.end (); ++i) {
-      Action *a = menu ()->action (*i);
-      if (a->is_checkable()) {
-        a->set_checked (a->is_for_mode (m_mode));
-      }
-    }
+    lay::PluginDeclaration::menu_select_mode (menu (), m);
 
   }
 }

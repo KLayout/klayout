@@ -473,6 +473,14 @@ public:
   void register_plugin ();
 
   /**
+   *  @brief Selects a mode from the menu
+   *
+   *  This method needs to be in sync with the way the plugins fill the
+   *  toolbar, so this method is here.
+   */
+  static void menu_select_mode (lay::AbstractMenu *menu, int mode);
+
+  /**
    *  @brief An event indicating that the editable state has changed
    */
   tl::Event editable_enabled_changed_event;

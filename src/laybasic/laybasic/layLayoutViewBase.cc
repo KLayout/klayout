@@ -5945,6 +5945,15 @@ LayoutViewBase::switch_mode (int m)
   mode (m);
 }
 
+void
+LayoutViewBase::select_mode (int m)
+{
+  if (m_mode != m) {
+    mode (m);
+    lay::PluginDeclaration::menu_select_mode (menu (), m);
+  }
+}
+
 void 
 LayoutViewBase::mode (int m)
 {

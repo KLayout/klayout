@@ -202,9 +202,14 @@ PluginDeclaration::init_menu (lay::Dispatcher *dispatcher)
       //  the copy. This is important for "next/prev_display_state" as the first registry is @toolbar
       //  (which is not accessible by Setup menu) and the second one is "zoom_menu" which should be
       //  the primary one. For later, we may want to make this configurable (move/leave primary flag).
-      menu.find_item_exact (m->copy_from)->set_primary (false);
 
-      menu.insert_item (m->insert_pos, m->menu_name, menu.action (m->copy_from));
+      auto *item = menu.find_item_exact (m->copy_from);
+
+      if (! item) {
+        tl::warn << tl::to_string (tr ("Unable to find menu alias: ")) << m->copy_from;
+      } else {
+        menu.insert_item (m->insert_pos, m->menu_name, item->action ());
+      }
 
     } else if (m->separator) {
 
@@ -433,7 +438,7 @@ Plugin::config_setup ()
   do_config_end ();
 }
   
-void 
+void
 Plugin::config_set (const std::string &name, const char *value)
 {
   config_set (name, std::string (value));
@@ -527,6 +532,12 @@ Plugin::get_config_names (std::vector<std::string> &names) const
   }
 }
 
+void
+Plugin::tick ()
+{
+  dm_finalize_config.execute_if_needed ();
+}
+
 Dispatcher *
 Plugin::dispatcher ()
 {
@@ -538,15 +549,23 @@ Plugin::dispatcher ()
   return dynamic_cast<Dispatcher *> (p);
 }
 
+void
+Plugin::set_plugin_parent (lay::Plugin *parent)
+{
+  mp_parent = parent;
+}
+
 void 
 Plugin::do_config_setup (Plugin *target)
 {
   if (mp_parent) {
     mp_parent->do_config_setup (target);
-  } 
-  //  local configurations override the parent's configuration, i.e. are applied after the parents settings
-  for (std::map<std::string, std::string>::const_iterator p = m_repository.begin (); p != m_repository.end (); ++p) {
-    target->do_config_set (p->first, p->second, false);
+  }
+  if (target != this) {
+    //  local configurations override the parent's configuration, i.e. are applied after the parents settings
+    for (std::map<std::string, std::string>::const_iterator p = m_repository.begin (); p != m_repository.end (); ++p) {
+      target->do_config_set (p->first, p->second, false);
+    }
   }
 }
 

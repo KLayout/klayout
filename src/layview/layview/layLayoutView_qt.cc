@@ -539,6 +539,8 @@ LayoutView::event_filter (QObject *obj, QEvent *event, bool &taken)
 void
 LayoutView::init_ui (db::Manager *mgr)
 {
+  mp_global_dispatcher = 0;
+
   m_activated = true;
   m_always_show_source = false;
   m_always_show_ld = true;
@@ -692,8 +694,41 @@ LayoutView::init_ui (db::Manager *mgr)
 
   }
 
-  config_setup ();
-  finish ();
+
+  //  for modal views install a temporary global dispatcher which is us
+  if ((options () & lay::LayoutViewBase::LV_ForModalView) != 0) {
+
+    lay::Dispatcher *current_dispatcher = dispatcher ();
+
+    mp_global_dispatcher = lay::Dispatcher::instance ();
+    tl_assert (mp_global_dispatcher != 0);
+    set_plugin_parent (0);
+    tl_assert (dispatcher () == this);
+
+    lay::Dispatcher::set_instance (this);
+
+    //  copy the configuration
+    for (auto p = current_dispatcher->begin (); p != current_dispatcher->end (); ++p) {
+      config_set (p->first, p->second);
+    }
+
+    set_menu_parent_widget (mp_widget);
+    init_menu ();
+
+    config_end ();
+
+    if (mp_widget) {
+      menu ()->build (0, 0);
+    }
+
+  } else {
+
+    config_setup ();
+    //  resolve @@@
+    finish ();
+
+  }
+
 }
 
 LayoutView::~LayoutView ()
@@ -701,6 +736,11 @@ LayoutView::~LayoutView ()
   close ();
   if (mp_widget) {
     mp_widget->view_deleted (this);
+  }
+
+  //  restore the global dispatcher
+  if (mp_global_dispatcher) {
+    lay::Dispatcher::set_instance (mp_global_dispatcher);
   }
 }
 

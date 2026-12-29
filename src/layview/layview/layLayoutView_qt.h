@@ -647,6 +647,7 @@ private:
   bool m_always_show_source;
   bool m_always_show_ld;
   bool m_always_show_layout_index;
+  lay::Dispatcher *mp_global_dispatcher;
 
   tl::DeferredMethod<lay::LayoutView> dm_setup_editor_option_pages;
 

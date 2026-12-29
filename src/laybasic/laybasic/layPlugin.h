@@ -831,6 +831,16 @@ public:
   }
 
   /**
+   *  @brief Associate a service with the plugin declaration for that service (setter)
+   *
+   *  The association is done when the plugin is created. It should not be changed.
+   */
+  void set_plugin_declaration (const PluginDeclaration *pd)
+  {
+    mp_plugin_declaration = pd;
+  }
+
+  /**
    *  @brief Gets the plugin parent
    */
   Plugin *plugin_parent ()
@@ -839,14 +849,9 @@ public:
   }
 
   /**
-   *  @brief Associate a service with the plugin declaration for that service (setter)
-   *
-   *  The association is done when the plugin is created. It should not be changed.
+   *  @brief Called regularily, this method will perform deferred task if no scheduler is available
    */
-  void set_plugin_declaration (const PluginDeclaration *pd) 
-  {
-    mp_plugin_declaration = pd;
-  }
+  void tick ();
 
 protected:
   /**
@@ -885,6 +890,11 @@ protected:
   {
     // .. this implementation does nothing ..
   }
+
+  /**
+   *  @brief Changes the plugin parent
+   */
+  void set_plugin_parent (lay::Plugin *parent);
 
 private:
   Plugin (const Plugin &);

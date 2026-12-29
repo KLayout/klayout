@@ -278,4 +278,10 @@ Dispatcher::instance ()
   return ms_dispatcher_instance;
 }
 
+void
+Dispatcher::set_instance (Dispatcher *root)
+{
+  ms_dispatcher_instance = root;
+}
+
 }

@@ -45,21 +45,23 @@ public:
 
   virtual void show (void *value, const gsi::ClassBase *cls, QWidget *parent) const
   {
-    //  TODO: the DBU is a preliminary choice
-    double dbu = 0.001;
-
-    db::Layout layout;
-    layout.dbu (dbu);
-
-    db::cell_index_type ci = layout.add_cell ("TOP");
-    unsigned int li = layout.insert_layer (db::LayerProperties (1, 0));
+    DatabaseUnitCollector dbu_collector;
 
     db::Box box;
     if (cls == gsi::cls_decl<db::DBox> ()) {
-      box = static_cast<const db::DBox *> (value)->transformed (db::CplxTrans (dbu).inverted ());
+      const db::DBox *dbox = static_cast<const db::DBox *> (value);
+      dbu_collector += dbox->p1 ();
+      dbu_collector += dbox->p2 ();
+      box = static_cast<const db::DBox *> (value)->transformed (db::CplxTrans (dbu_collector.dbu ()).inverted ());
     } else {
       box = *static_cast<const db::Box *> (value);
     }
+
+    db::Layout layout;
+    layout.dbu (dbu_collector.dbu ());
+
+    db::cell_index_type ci = layout.add_cell ("TOP");
+    unsigned int li = layout.insert_layer (db::LayerProperties (1, 0));
 
     layout.cell (ci).shapes (li).insert (box);
 

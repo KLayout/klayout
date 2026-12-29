@@ -1821,6 +1821,7 @@ LayerControlPanel::end_updates ()
 void
 LayerControlPanel::schedule_update_content ()
 {
+  //  @@@ provide execution in LayoutView::tick()
   if ((mp_view->options () & lay::LayoutViewBase::LV_ForModalView) != 0) {
     //  For a modal view, no deferred methods are available, hence we
     //  don't defer update events

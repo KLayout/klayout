@@ -3239,7 +3239,6 @@ protected:
   void shutdown ();
   void init_menu ();
 
-  virtual void finish ();
   virtual tl::Color default_background_color ();
   virtual void do_set_background_color (tl::Color color, tl::Color contrast);
   virtual void do_paste ();

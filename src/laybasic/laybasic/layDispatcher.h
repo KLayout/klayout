@@ -172,6 +172,11 @@ public:
   static Dispatcher *instance ();
 
   /**
+   *  @brief (Temporarily) sets the singleton instance of the plugin root
+   */
+  static void set_instance (Dispatcher *root);
+
+  /**
    *  @brief Notifies the plugin root that a new plugin class has been registered
    *
    *  This method is called when a plugin is loaded dynamically during runtime.

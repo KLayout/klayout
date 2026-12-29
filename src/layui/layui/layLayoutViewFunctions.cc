@@ -2149,6 +2149,11 @@ public:
   {
     std::string at;
 
+    at = "@toolbar.end";
+    menu_entries.push_back (lay::menu_item ("cm_prev_display_state", "prev_display_state", at, tl::to_string (QObject::tr ("Back<:/back_24px.png>"))));
+    menu_entries.push_back (lay::menu_item ("cm_next_display_state", "next_display_state", at, tl::to_string (QObject::tr ("Forward<:/forward_24px.png>"))));
+    menu_entries.push_back (lay::separator ("toolbar_post_navigation_group", at));
+
     //  secret menu entries
     at = "@secrets.end";
     menu_entries.push_back (lay::menu_item ("cm_paste_interactive", "paste_interactive:edit", at, tl::to_string (tr ("Paste Interactive"))));

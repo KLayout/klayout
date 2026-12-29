@@ -50,6 +50,17 @@ public:
   virtual ~DeferredMethodBase () { }
   virtual void execute () = 0;
 
+protected:
+  bool is_scheduled () const
+  {
+    return m_scheduled;
+  }
+
+  void reset_scheduled ()
+  {
+    m_scheduled = false;
+  }
+
 private:
   bool m_compressed, m_scheduled;
 
@@ -245,6 +256,24 @@ public:
   {
     if (DeferredMethodScheduler::instance ()) {
       DeferredMethodScheduler::instance ()->unqueue (this);
+    } else {
+      reset_scheduled ();
+    }
+  }
+
+  /**
+   *  @brief Execute if needed and remove from queue
+   */
+  void execute_if_needed ()
+  {
+    if (is_scheduled ()) {
+      try {
+        execute ();
+        cancel ();
+      } catch (...) {
+        cancel ();
+        throw;
+      }
     }
   }
 

@@ -265,6 +265,8 @@ LayoutViewBase::LayoutViewBase (lay::LayoutView *ui, db::Manager *manager, bool 
 {
   //  either it's us or the parent has a dispatcher
   tl_assert (dispatcher () != 0);
+
+  //  NOTE: init() is called by the envelope class (LayoutView)
 }
 
 void
@@ -403,15 +405,6 @@ LayoutViewBase::init (db::Manager *mgr)
   mp_canvas = new lay::LayoutCanvas (this);
 
   LayoutViewBase::create_plugins ();
-}
-
-void
-LayoutViewBase::finish ()
-{
-  //  if we're the root dispatcher initialize the menu and build the context menus. No other menus are built so far.
-  if (dispatcher () == this) {
-    init_menu ();
-  }
 }
 
 void

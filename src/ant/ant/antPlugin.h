@@ -62,14 +62,10 @@ public:
   static PluginDeclaration *instance ();
 
 private:
-  void update_current_template ();
-  void update_menu ();
-  
-  std::vector<ant::Template> m_templates;
-  int m_current_template;
-  tl::weak_collection<lay::ConfigureAction> m_actions;
-  bool m_current_template_updated;
-  bool m_templates_updated;
+  void update_current_template (lay::Dispatcher *dispatcher);
+  void update_menu (lay::Dispatcher *dispatcher);
+  static std::vector<const ant::Template *> templates (lay::Dispatcher *dispatcher);
+  static std::vector<lay::ConfigureAction *> ruler_actions (lay::Dispatcher *dispatcher);
 };
 
 }

@@ -28,6 +28,7 @@
 
 #include "tlTypeTraits.h"
 #include "tlObject.h"
+#include "tlVariant.h"
 #include "layPlugin.h"
 
 #include <map>
@@ -263,6 +264,28 @@ public:
     return (dispatcher () == this) ? mp_menu.get () : dispatcher ()->menu ();
   }
 
+  /**
+   *  @brief Stores some arbitrary key/value data
+   */
+  void set_info (const std::string &key, const tl::Variant &value);
+
+  /**
+   *  @brief Gets the arbitary key/value data
+   *
+   *  If there is no info with that name, an nil value is returned.
+   */
+  const tl::Variant &info (const std::string &key) const;
+
+  /**
+   *  @brief Gets a value indicating whether an info with the given name exists
+   */
+  bool has_info (const std::string &key) const;
+
+  /**
+   *  @brief Removes the info with the given value
+   */
+  void remove_info (const std::string &key);
+
 protected:
   //  capture the configuration events so we can change the value of the configuration actions
   virtual bool configure (const std::string &name, const std::string &value);
@@ -278,6 +301,7 @@ private:
   QWidget *mp_menu_parent_widget;
 #endif
   tl::weak_ptr<DispatcherDelegate> mp_delegate;
+  std::map<std::string, tl::Variant> m_info;
 };
 
 }

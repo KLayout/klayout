@@ -78,6 +78,32 @@ void Dispatcher::make_menu ()
   mp_menu.reset (new lay::AbstractMenu (this));
 }
 
+void
+Dispatcher::set_info (const std::string &key, const tl::Variant &value)
+{
+  m_info [key] = value;
+}
+
+const tl::Variant &
+Dispatcher::info (const std::string &key) const
+{
+  static tl::Variant def_value;
+  auto i = m_info.find (key);
+  return i != m_info.end () ? i->second : def_value;
+}
+
+bool
+Dispatcher::has_info (const std::string &key) const
+{
+  return m_info.find (key) != m_info.end ();
+}
+
+void
+Dispatcher::remove_info (const std::string &key)
+{
+  m_info.erase (key);
+}
+
 bool
 Dispatcher::configure (const std::string &name, const std::string &value)
 {

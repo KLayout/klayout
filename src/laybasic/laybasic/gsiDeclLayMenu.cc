@@ -504,4 +504,8 @@ Class<ActionStub> decl_Action (decl_ActionBase, "lay", "Action",
   "In Version 0.23, the Action class has been merged with the ActionBase class.\n"
 );
 
+//  needed to allow storing ConfigureAction objects in tl::Variant
+//  (for menu management in Plugins)
+gsi::Class<lay::ConfigureAction> decl_ConfigureAction (decl_ActionBase, "lay", "ConfigureAction", gsi::Methods (), "@hide");
+
 }

@@ -411,6 +411,17 @@ public:
   }
 
   /**
+   *  @brief Gets a value indicating whether the plugin is an essential one
+   *
+   *  Essential plugins are those which are also created when LV_NoPlugins
+   *  is used. Examples are ant and img.
+   */
+  virtual bool is_essential () const
+  {
+    return false;
+  }
+
+  /**
    *  @brief Gets the available menu symbols from all plugins
    *
    *  This does not mean all symbols will be available.

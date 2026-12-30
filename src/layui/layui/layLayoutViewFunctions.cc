@@ -2348,6 +2348,11 @@ public:
   {
     return new LayoutViewFunctions (manager, view);
   }
+
+  bool is_essential () const
+  {
+    return true;
+  }
 };
 
 static tl::RegisteredClass<lay::PluginDeclaration> config_decl (new LayoutViewPluginDeclaration (), -10, "LayoutViewPlugin");

@@ -35,6 +35,8 @@ class PluginDeclaration
   : public lay::PluginDeclaration
 {
 public:
+  virtual bool is_essential () const { return true; }
+
   virtual void get_menu_entries (std::vector<lay::MenuEntry> &menu_entries) const;
   virtual lay::Plugin *create_plugin (db::Manager *manager, lay::Dispatcher *, lay::LayoutViewBase *view) const;
   virtual bool implements_editable (std::string &title) const;

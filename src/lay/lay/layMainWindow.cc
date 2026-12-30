@@ -4655,6 +4655,13 @@ public:
     menu_entries.push_back (lay::menu_item ("cm_macro_editor", "macro_development", at, tl::to_string (QObject::tr ("Macro Development(F5)"))));
     menu_entries.push_back (lay::separator ("macros_group", at));
   }
+
+  bool is_essential () const
+  {
+    //  This plugin is essential as it builds the initial menu structure.
+    //  Without it, not menu can be created for further plugins.
+    return true;
+  }
 };
 
 static tl::RegisteredClass<lay::PluginDeclaration> config_decl (new MainWindowPluginDeclaration (), -100, "MainWindowPlugin");

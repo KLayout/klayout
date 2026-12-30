@@ -237,6 +237,35 @@ struct OpDeleteLayerProps
 
 // -------------------------------------------------------------
 
+/**
+ *  @brief A function deciding whether a PluginDeclaration applies to an option mask
+ */
+static bool plugin_applies (const lay::PluginDeclaration *cls, const std::string &name, int options)
+{
+  if (cls->is_essential ()) {
+    //  essential plugins (such and ant and img) are created always
+    return true;
+  } else if (name == "laybasic::MouseTrackerPlugin") {
+    return (options & lay::LayoutViewBase::LV_NoTracker) == 0;
+  } else if (name == "laybasic::MoveServicePlugin") {
+    return (options & lay::LayoutViewBase::LV_NoMove) == 0;
+  } else if (name == "laybasic::SelectionServicePlugin") {
+    return (options & lay::LayoutViewBase::LV_NoSelection) == 0;
+  } else if (name == "laybasic::ZoomServicePlugin") {
+    return (options & lay::LayoutViewBase::LV_NoZoom) == 0;
+  } else if ((options & lay::LayoutViewBase::LV_NoPlugins) == 0) {
+    //  others: only create unless LV_NoPlugins is set
+    return true;
+  } else if ((options & lay::LayoutViewBase::LV_NoGrid) == 0 && name == "lay::GridNetPlugin") {
+    //  except grid net plugin which is created on request
+    return true;
+  } else {
+    return false;
+  }
+}
+
+// -------------------------------------------------------------
+
 const double animation_interval = 0.5;
 
 LayoutViewBase::LayoutViewBase (db::Manager *manager, bool editable, lay::Plugin *plugin_parent, unsigned int options)
@@ -412,11 +441,13 @@ LayoutViewBase::init_menu ()
 {
   make_menu ();
 
-//  @@@ don't add plugins that are not valid because of LayoutView options (i.e. TechnologyController)
   //  make the plugins create their menu items
   for (tl::Registrar<lay::PluginDeclaration>::iterator cls = tl::Registrar<lay::PluginDeclaration>::begin (); cls != tl::Registrar<lay::PluginDeclaration>::end (); ++cls) {
     //  TODO: get rid of the const_cast hack
-    const_cast <lay::PluginDeclaration *> (&*cls)->init_menu (dispatcher ());
+    const lay::PluginDeclaration *pd = cls.operator-> ();
+    if (plugin_applies (pd, cls.current_name (), options ())) {
+      const_cast <lay::PluginDeclaration *> (pd)->init_menu (dispatcher ());
+    }
   }
 
   //  if not in editable mode, hide all entries from "edit_mode" group and show all from the "view_mode" group and vice versa
@@ -598,34 +629,28 @@ void LayoutViewBase::create_plugins (const lay::PluginDeclaration *except_this)
     std::string current_name = cls.current_name ();
     ++cls;
 
-    if (current != except_this) {
+    if (current != except_this && plugin_applies (current, current_name, options ())) {
 
-      //  TODO: clean solution. The following is a HACK:
-      if (current_name == "ant::Plugin" || current_name == "img::Plugin") {
-        //  ant and img are created always
-        create_plugin (current);
-      } else if (current_name == "laybasic::MouseTrackerPlugin") {
-        if ((m_options & LV_NoTracker) == 0) {
-          mp_tracker = dynamic_cast<lay::MouseTracker *> (create_plugin (current));
-        }
-      } else if (current_name == "laybasic::MoveServicePlugin") {
-        if ((m_options & LV_NoMove) == 0) {
-          mp_move_service = dynamic_cast<lay::MoveService *> (create_plugin (current));
-        }
-      } else if (current_name == "laybasic::SelectionServicePlugin") {
-        if ((m_options & LV_NoSelection) == 0) {
-          mp_selection_service = dynamic_cast<lay::SelectionService *> (create_plugin (current));
-        }
-      } else if (current_name == "laybasic::ZoomServicePlugin") {
-        if ((m_options & LV_NoZoom) == 0) {
-          mp_zoom_service = dynamic_cast<lay::ZoomService *> (create_plugin (current));
-        }
-      } else if ((options () & LV_NoPlugins) == 0) {
-        //  others: only create unless LV_NoPlugins is set
-        create_plugin (current);
-      } else if ((options () & LV_NoGrid) == 0 && current_name == "lay::GridNetPlugin") {
-        //  except grid net plugin which is created on request
-        create_plugin (current);
+      auto *plugin = create_plugin (current);
+
+      auto *tracker = dynamic_cast<lay::MouseTracker *> (plugin);
+      if (tracker) {
+        mp_tracker = tracker;
+      }
+
+      auto *move_service = dynamic_cast<lay::MoveService *> (plugin);
+      if (move_service) {
+        mp_move_service = move_service;
+      }
+
+      auto *selection_service = dynamic_cast<lay::SelectionService *> (plugin);
+      if (selection_service) {
+        mp_selection_service = selection_service;
+      }
+
+      auto *zoom_service = dynamic_cast<lay::ZoomService *> (plugin);
+      if (zoom_service) {
+        mp_zoom_service = zoom_service;
       }
 
     }

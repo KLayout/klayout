@@ -64,7 +64,7 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
   QSplitter *splitter = new QSplitter (Qt::Horizontal, &dialog);
   dialog_layout->addWidget (splitter, 1);
 
-  unsigned int options = lay::LayoutView::LV_ForModalView | lay::LayoutView::LV_NoLibrariesView | lay::LayoutView::LV_NoEditorOptionsPanel | lay::LayoutView::LV_NoBookmarksView;
+  unsigned int options = lay::LayoutView::LV_ForModalView | lay::LayoutView::LV_NoPlugins | lay::LayoutView::LV_NoLibrariesView | lay::LayoutView::LV_NoEditorOptionsPanel | lay::LayoutView::LV_NoBookmarksView;
   lay::LayoutViewWidget *view_widget = new lay::LayoutViewWidget (0, false, lay::Dispatcher::instance (), 0, options);
   lay::LayoutView *view = view_widget->view ();
 

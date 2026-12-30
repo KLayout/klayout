@@ -2267,6 +2267,15 @@ public:
     }
   }
 
+  /**
+   *  @brief A regular callback needed for modal dialogs
+   *
+   *  This callback is used when the view is embedded in the debug inspector for example.
+   *  It does not depend on deferred methods which would cause side effects in the debugger
+   *  and does some additional things such as updating the menu with the current status
+   *  of undo/redo, clipboard and the display state navigation.
+   */
+  void tick ();
 
   /**
    *  @brief Enable or disable the actions for edit functions 
@@ -2629,6 +2638,17 @@ public:
    *  @brief Return true, if any cellview is editable
    */
   bool is_editable () const;
+
+  /**
+   *  @brief Update the menu's states based on the view state
+   *
+   *  View states are: undo/redo availability, edits_enabled state and display state navigation.
+   *
+   *  @param view The view to take the state from (can be null)
+   *  @param menu The menu to which to apply the changes
+   *  @param manager The db::Manager object for the undo state
+   */
+  static void update_action_states (lay::LayoutViewBase *view, lay::AbstractMenu *menu, db::Manager *manager);
 
   /**
    *  @brief Get the view_op's for rendering the layers

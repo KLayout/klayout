@@ -552,6 +552,10 @@ Plugin::get_config_names (std::vector<std::string> &names) const
 void
 Plugin::tick ()
 {
+  for (tl::weak_collection<Plugin>::iterator c = m_children.begin (); c != m_children.end (); ++c) {
+    c->tick ();
+  }
+
   dm_finalize_config.execute_if_needed ();
 }
 

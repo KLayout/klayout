@@ -55,6 +55,7 @@
 #include "dbLayoutUtils.h"
 #include "dbManager.h"
 #include "dbLibrary.h"
+#include "dbClipboard.h"
 #include "rdb.h"
 #include "dbLayoutToNetlist.h"
 #include "dbTechnology.h"
@@ -459,6 +460,85 @@ LayoutViewBase::init_menu ()
   for (std::vector<std::string>::const_iterator g = view_mode_grp.begin (); g != view_mode_grp.end (); ++g) {
     menu ()->action (*g)->set_visible (! is_editable ());
   }
+}
+
+void
+LayoutViewBase::update_action_states (lay::LayoutViewBase *view, lay::AbstractMenu *menu, db::Manager *manager)
+{
+  if (! menu) {
+    return;
+  }
+
+  try {
+
+    bool edits_enabled = (! view || view->edits_enabled ());
+
+    if (menu->is_valid ("edit_menu.undo")) {
+
+      Action *undo_action = menu->action ("edit_menu.undo");
+
+      std::string undo_txt (tl::to_string (QObject::tr ("&Undo")));
+      bool undo_enable = false;
+      if (view && manager && manager->available_undo ().first) {
+        undo_txt += " - " + manager->available_undo ().second;
+        undo_enable = true;
+      }
+      undo_action->set_title (undo_txt);
+
+      undo_action->set_enabled (undo_enable && edits_enabled);
+      if (menu->is_valid ("edit_menu.undo_list")) {
+        Action *undo_list_action = menu->action ("edit_menu.undo_list");
+        undo_list_action->set_enabled (undo_enable && edits_enabled);
+      }
+
+    }
+
+    if (menu->is_valid ("edit_menu.redo")) {
+
+      Action *redo_action = menu->action ("edit_menu.redo");
+
+      std::string redo_txt (tl::to_string (QObject::tr ("&Redo")));
+      bool redo_enable = false;
+      if (view && manager && manager->available_redo ().first) {
+        redo_txt += " - " + manager->available_redo ().second;
+        redo_enable = true;
+      }
+      redo_action->set_title (redo_txt);
+      redo_action->set_enabled (redo_enable && edits_enabled);
+
+      if (menu->is_valid ("edit_menu.redo_list")) {
+        Action *redo_list_action = menu->action ("edit_menu.redo_list");
+        redo_list_action->set_enabled (redo_enable && edits_enabled);
+      }
+
+    }
+
+    if (menu->is_valid ("edit_menu.paste")) {
+      Action *paste_action = menu->action ("edit_menu.paste");
+      paste_action->set_enabled (! db::Clipboard::instance ().empty () && edits_enabled);
+    }
+
+    if (menu->is_valid ("zoom_menu.next_display_state")) {
+      Action *next_display_state_action = menu->action ("zoom_menu.next_display_state");
+      next_display_state_action->set_enabled (view && view->has_next_display_state ());
+    }
+
+    if (menu->is_valid ("zoom_menu.prev_display_state")) {
+      Action *prev_display_state_action = menu->action ("zoom_menu.prev_display_state");
+      prev_display_state_action->set_enabled (view && view->has_prev_display_state ());
+    }
+
+  } catch (...) {
+    //  ignore exceptions
+  }
+}
+
+void
+LayoutViewBase::tick ()
+{
+  timer ();
+  update_action_states (this, menu (), manager ());
+  lay::Plugin::tick ();
 }
 
 void

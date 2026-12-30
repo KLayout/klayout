@@ -870,7 +870,7 @@ public:
   /**
    *  @brief Called regularily, this method will perform deferred task if no scheduler is available
    */
-  void tick ();
+  virtual void tick ();
 
 protected:
   /**

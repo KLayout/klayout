@@ -482,9 +482,6 @@ static void unregister_annotation_template2 (lay::LayoutViewBase *view, const st
   }
 }
 
-// @@@ needed?
-gsi::Class<ant::Template> decl_Template ("lay", "Template", gsi::Methods (), "@hide");
-
 //  NOTE: ant::Object is available as "BasicAnnotation" to allow binding for other methods.
 gsi::Class<ant::Object> decl_BasicAnnotation ("lay", "BasicAnnotation", gsi::Methods (), "@hide\n@alias Annotation");
 

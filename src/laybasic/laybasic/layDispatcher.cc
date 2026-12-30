@@ -61,6 +61,11 @@ Dispatcher::Dispatcher (DispatcherDelegate *delegate, Plugin *parent, bool stand
 
 Dispatcher::~Dispatcher ()
 {
+  for (auto i = m_info.begin (); i != m_info.end (); ++i) {
+    delete i->second;
+  }
+  m_info.clear ();
+
   if (ms_dispatcher_instance == this) {
     ms_dispatcher_instance = 0;
   }
@@ -79,29 +84,27 @@ void Dispatcher::make_menu ()
 }
 
 void
-Dispatcher::set_info (const std::string &key, const tl::Variant &value)
+Dispatcher::set_info (const std::string &key, DispatcherInfo *info)
 {
-  m_info [key] = value;
+  remove_info (key);
+  m_info [key] = info;
 }
 
-const tl::Variant &
-Dispatcher::info (const std::string &key) const
+DispatcherInfo *
+Dispatcher::info (const std::string &key)
 {
-  static tl::Variant def_value;
   auto i = m_info.find (key);
-  return i != m_info.end () ? i->second : def_value;
-}
-
-bool
-Dispatcher::has_info (const std::string &key) const
-{
-  return m_info.find (key) != m_info.end ();
+  return i != m_info.end () ? i->second : 0;
 }
 
 void
 Dispatcher::remove_info (const std::string &key)
 {
-  m_info.erase (key);
+  auto i = m_info.find (key);
+  if (i != m_info.end ()) {
+    delete i->second;
+    m_info.erase (i);
+  }
 }
 
 bool

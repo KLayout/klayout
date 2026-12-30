@@ -47,6 +47,16 @@ class Action;
 class ConfigureAction;
 
 /**
+ *  @brief A base class for custom, plugin-specific information attached
+ */
+class LAYBASIC_PUBLIC DispatcherInfo
+{
+public:
+  DispatcherInfo () { }
+  virtual ~DispatcherInfo () { }
+};
+
+/**
  *  @brief A delegate by which the dispatcher can submit notification events
  */
 class LAYBASIC_PUBLIC DispatcherDelegate
@@ -266,20 +276,17 @@ public:
 
   /**
    *  @brief Stores some arbitrary key/value data
+   *
+   *  The info object will become owned by the Dispatcher object.
    */
-  void set_info (const std::string &key, const tl::Variant &value);
+  void set_info (const std::string &key, lay::DispatcherInfo *info);
 
   /**
    *  @brief Gets the arbitary key/value data
    *
-   *  If there is no info with that name, an nil value is returned.
+   *  If there is no info with that name, an null pointer is returned.
    */
-  const tl::Variant &info (const std::string &key) const;
-
-  /**
-   *  @brief Gets a value indicating whether an info with the given name exists
-   */
-  bool has_info (const std::string &key) const;
+  lay::DispatcherInfo *info (const std::string &key);
 
   /**
    *  @brief Removes the info with the given value
@@ -301,7 +308,7 @@ private:
   QWidget *mp_menu_parent_widget;
 #endif
   tl::weak_ptr<DispatcherDelegate> mp_delegate;
-  std::map<std::string, tl::Variant> m_info;
+  std::map<std::string, lay::DispatcherInfo *> m_info;
 };
 
 }

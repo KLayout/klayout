@@ -412,6 +412,7 @@ LayoutViewBase::init_menu ()
 {
   make_menu ();
 
+//  @@@ don't add plugins that are not valid because of LayoutView options (i.e. TechnologyController)
   //  make the plugins create their menu items
   for (tl::Registrar<lay::PluginDeclaration>::iterator cls = tl::Registrar<lay::PluginDeclaration>::begin (); cls != tl::Registrar<lay::PluginDeclaration>::end (); ++cls) {
     //  TODO: get rid of the const_cast hack

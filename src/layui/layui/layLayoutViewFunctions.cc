@@ -465,9 +465,10 @@ LayoutViewFunctions::cm_cell_user_properties ()
     db::Layout &layout = view ()->cellview (cv_index)->layout ();
     db::Cell &cell = layout.cell (path.back ());
     db::properties_id_type prop_id = cell.prop_id ();
+    db::properties_id_type org_prop_id = prop_id;
 
     lay::UserPropertiesForm props_form (parent_widget ());
-    if (props_form.show (view (), cv_index, prop_id, layout.begin_meta (cell.cell_index ()), layout.end_meta (cell.cell_index ()))) {
+    if (props_form.show (view (), cv_index, prop_id, layout.begin_meta (cell.cell_index ()), layout.end_meta (cell.cell_index ())) && prop_id != org_prop_id) {
 
       view ()->transaction (tl::to_string (tr ("Edit cell's user properties")));
       cell.prop_id (prop_id);

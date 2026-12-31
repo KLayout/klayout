@@ -246,6 +246,14 @@ static bool plugin_applies (const lay::PluginDeclaration *cls, const std::string
   if (cls->is_essential ()) {
     //  essential plugins (such and ant and img) are created always
     return true;
+  } else if (name == "LayerControlPanelPlugin") {
+    return (options & lay::LayoutViewBase::LV_NoLayers) == 0;
+  } else if (name == "HierarchyControlPanelPlugin") {
+    return (options & lay::LayoutViewBase::LV_NoHierarchyPanel) == 0;
+  } else if (name == "LibraryViewPlugin") {
+    return (options & lay::LayoutViewBase::LV_NoLibrariesView) == 0;
+  } else if (name == "BookmarksViewPlugin") {
+    return (options & lay::LayoutViewBase::LV_NoBookmarksView) == 0;
   } else if (name == "laybasic::MouseTrackerPlugin") {
     return (options & lay::LayoutViewBase::LV_NoTracker) == 0;
   } else if (name == "laybasic::MoveServicePlugin") {

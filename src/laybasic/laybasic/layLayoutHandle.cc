@@ -46,20 +46,25 @@ filename_for_caption (const std::string &fn)
 //  LayoutHandle implementation
 
 
-LayoutHandle::LayoutHandle (db::Layout *layout, const std::string &filename)
+LayoutHandle::LayoutHandle (db::Layout *layout, const std::string &filename, bool owns_layout)
   : mp_layout (layout),
+    m_owns_layout (owns_layout),
     m_ref_count (0),
     m_filename (filename),
     m_dirty (false),
     m_save_options_valid (false)
 {
   //  the layout gets held by the LayoutHandle object
-  layout->keep ();
+  if (owns_layout) {
+    mp_layout->keep ();
+  }
 
-  layout->technology_changed_event.add (this, &LayoutHandle::on_technology_changed);
+  mp_layout->technology_changed_event.add (this, &LayoutHandle::on_technology_changed);
 
   //  layouts in the managed layouts space participate in spare proxy cleanup
-  layout->do_cleanup (true);
+  if (owns_layout) {
+    mp_layout->do_cleanup (true);
+  }
 
   add_file_to_watcher (m_filename);
 
@@ -97,7 +102,9 @@ LayoutHandle::~LayoutHandle ()
     tl::info << "Deleted layout " << name ();
   }
 
-  delete mp_layout;
+  if (m_owns_layout) {
+    delete mp_layout;
+  }
   mp_layout = 0;
 
   if (find (m_name) == this) {

@@ -142,8 +142,15 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
   status_bar_layout->addWidget (button_box);
   QObject::connect (button_box, SIGNAL (rejected ()), &dialog, SLOT (reject ()));
 
-  //  NOTE: the layout view takes ownership of the layout, hence we need a copy.
-  view->add_layout (new lay::LayoutHandle (new db::Layout (layout), std::string ()), true);
+  lay::LayoutHandle *lh = lay::LayoutHandle::find_layout (&layout);
+  if (lh) {
+    view->add_layout (lh, true);
+  } else {
+    //  NOTE: ugly const case, but we don't plan to modify the layout nor will we delete it
+    //  as the ownership is not transferred to the LayoutHandle.
+    view->add_layout (new lay::LayoutHandle (const_cast<db::Layout *> (&layout), std::string (), false), true);
+  }
+
   view->max_hier ();
   view->zoom_fit ();
   view->mode (-1); // forces an update after

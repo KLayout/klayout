@@ -1291,7 +1291,7 @@ BEGIN_PROTECTED
 
   const lay::CellView &cv = view->cellview (cv_index);
 
-  m_editable = cv->layout ().is_editable ();
+  m_editable = view->is_editable ();
   if (m_editable) {
     mp_ui->edit_frame->show ();
   } else {

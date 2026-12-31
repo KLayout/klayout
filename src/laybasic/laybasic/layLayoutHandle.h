@@ -56,14 +56,17 @@ public:
    *  @brief Creates a layout handle to the given object
    *
    *  This constructor creates a new handle to the given 
-   *  layout object. The handle takes over the ownership over the
-   *  layout object.
+   *  layout object. If "owns_layout" is true, the handle takes
+   *  over the ownership over the layout object.
+   *  If "owns_layout" is false, the layout is not deleted by the handle.
+   *  In that case, the layout must stay valid as long as the handle
+   *  exists.
    *  The initial reference count is zero (see remove_ref).
    *  The filename is a string that is supposed to identify
    *  the layout further. It can be retrieved with the filename 
    *  method.
    */
-  LayoutHandle (db::Layout *layout, const std::string &filename);
+  LayoutHandle (db::Layout *layout, const std::string &filename, bool owns_layout = true);
 
   /**
    *  @brief Destructor
@@ -301,6 +304,7 @@ public:
 
 private:
   db::Layout *mp_layout;
+  bool m_owns_layout;
   int m_ref_count;
   std::string m_name;
   std::string m_filename;

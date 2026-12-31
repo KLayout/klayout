@@ -491,6 +491,12 @@ Plugin::config_set (const std::string &name, const std::string &value)
     m_repository.insert (std::make_pair (name, value));
   } 
 
+  config_set_always (name, value);
+}
+
+void
+Plugin::config_set_always (const std::string &name, const std::string &value)
+{
   //  look for plugins that receive that configuration statically if the root is addressed
   if (! mp_parent && ! m_standalone) {
     for (tl::Registrar<lay::PluginDeclaration>::iterator cls = tl::Registrar<lay::PluginDeclaration>::begin (); cls != tl::Registrar<lay::PluginDeclaration>::end (); ++cls) {

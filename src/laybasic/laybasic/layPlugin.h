@@ -931,6 +931,14 @@ protected:
    */
   void set_plugin_parent (lay::Plugin *parent);
 
+  /**
+   *  @brief Set a certain configuration parameter
+   *
+   *  This method is like config_set, but will also propagate the
+   *  configuration event if the value is already present.
+   */
+  void config_set_always (const std::string &name, const std::string &value);
+
 private:
   Plugin (const Plugin &);
   Plugin &operator= (const Plugin &);

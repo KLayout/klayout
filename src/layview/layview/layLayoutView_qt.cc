@@ -694,11 +694,10 @@ LayoutView::init_ui (db::Manager *mgr)
 
   }
 
+  lay::Dispatcher *source_dispatcher = dispatcher ();
 
   //  for views with a private configuration install a temporary global dispatcher which is us
   if ((options () & lay::LayoutViewBase::LV_PrivateConfiguration) != 0) {
-
-    lay::Dispatcher *current_dispatcher = dispatcher ();
 
     mp_global_dispatcher = lay::Dispatcher::instance ();
     tl_assert (mp_global_dispatcher != 0);
@@ -707,14 +706,13 @@ LayoutView::init_ui (db::Manager *mgr)
 
     lay::Dispatcher::set_instance (this);
 
-    //  copy the configuration
-    for (auto p = current_dispatcher->begin (); p != current_dispatcher->end (); ++p) {
-      config_set (p->first, p->second);
-    }
-
   }
 
   if (dispatcher () == this) {
+
+    for (auto p = source_dispatcher->begin (); p != source_dispatcher->end (); ++p) {
+      config_set_always (p->first, p->second);
+    }
 
     set_menu_parent_widget (mp_widget);
     init_menu ();

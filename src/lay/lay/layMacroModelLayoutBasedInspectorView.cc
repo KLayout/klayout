@@ -34,6 +34,7 @@
 #include <QSplitter>
 #include <QVBoxLayout>
 #include <QToolBar>
+#include <QMenuBar> // @@@
 
 namespace lay
 {
@@ -48,6 +49,19 @@ MacroModelLayoutBasedInspectorView::~MacroModelLayoutBasedInspectorView ()
 {
   //  .. nothing yet ..
 }
+
+static void add_actions_to_widget (const lay::AbstractMenuItem &item, QWidget *widget)
+{
+  if (item.action ()->qaction ()) {
+    widget->addAction (item.action ()->qaction ());
+  }
+  for (auto c = item.children.begin (); c != item.children.end (); ++c) {
+    add_actions_to_widget (*c, widget);
+  }
+}
+
+namespace
+{
 
 void
 MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidget *parent) const
@@ -70,6 +84,7 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
 
   lay::AbstractMenu *menu = view->menu ();
   if (menu) {
+    add_actions_to_widget (menu->root (), &dialog);
     menu->build ((QMenuBar *) 0, tbar);
   }
 
@@ -101,8 +116,10 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
   view->add_layout (new lay::LayoutHandle (new db::Layout (layout), std::string ()), true);
   view->max_hier ();
   view->zoom_fit ();
+  view->mode (-1); // forces an update after
+  view->select_mode (lay::LayoutViewBase::default_mode ());
 
-  dialog.resize (800, 600); // @@@
+  dialog.resize (800, 600);
 
   dialog.show ();
 

@@ -121,7 +121,18 @@ LayoutViewFunctions::menu_activated (const std::string &symbol)
     return;
   }
 
-  if (symbol == "cm_show_properties") {
+  if (symbol == "cm_cancel") {
+
+    //  if any transaction is pending (this may happen when an operation threw an exception)
+    //  close transactions.
+    if (view ()->manager () && view ()->manager ()->transacting ()) {
+      view ()->manager ()->commit ();
+    }
+
+    view ()->cancel ();
+    view ()->select_mode (lay::LayoutViewBase::default_mode ());
+
+  } else if (symbol == "cm_show_properties") {
 
     view ()->show_properties ();
 

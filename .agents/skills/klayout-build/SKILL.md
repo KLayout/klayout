@@ -36,6 +36,11 @@ make -C <build-dir> -j8 && make -C <build-dir> install
 
 Changes to `.pro` files (e.g. new source files) re-run qmake automatically.
 
+New library sources go into `src/<module>/<module>/<module>.pro`
+(`SOURCES`/`HEADERS`), new tests into `src/<module>/unit_tests/unit_tests.pro`.
+When a source file is removed from a `.pro` file, its old `.o` file stays
+in the build directory but is no longer linked.
+
 ## Running unit tests
 
 `ut_runner` and the test modules (`*_tests.ut`) live in the build directory.
@@ -69,7 +74,7 @@ Patterns are case-insensitive globs matching the beginning of the name:
 Options:
 
 - `-ne` / `-e`: non-editable / editable mode only (default: both, so each
-  test runs twice).
+  test runs twice). Use `-ne` for tests that do not depend on the mode.
 - `-c`: continue after errors.
 - `-s`: include slow tests.
 - `-x <pattern>`: exclude tests.
@@ -92,3 +97,6 @@ Options:
   `src/pya/unit_tests/pyaTests.cc` (run as `pyaTests:<name>`).
 - Some tests use `private/testdata`. Without it, these tests are skipped
   with a warning - that is not a failure.
+- When an image comparison fails, look at the actual image
+  (`$TESTTMP/<test file>_<test name>/`) and the reference image in
+  `testdata/` side by side.

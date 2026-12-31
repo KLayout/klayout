@@ -316,6 +316,11 @@ public:
     return mp_view;
   }
 
+  /**
+   *  @brief Regular callback for applications when deferred methods are not available
+   */
+  void tick ();
+
 signals:
   void cell_selected (cell_path_type path, int cellview_index); 
   void active_cellview_changed (int cellview_index);

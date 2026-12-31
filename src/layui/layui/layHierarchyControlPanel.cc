@@ -344,7 +344,14 @@ HierarchyControlPanel::event (QEvent *e)
   }
 }
 
-void 
+void
+HierarchyControlPanel::tick ()
+{
+  m_do_update_content_dm.execute_if_needed ();
+  m_do_full_update_content_dm.execute_if_needed ();
+}
+
+void
 HierarchyControlPanel::context_menu (const QPoint &p)
 {
   QTreeView *cell_list = dynamic_cast<QTreeView *> (sender ());

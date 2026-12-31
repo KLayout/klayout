@@ -752,6 +752,9 @@ void LayoutView::tick ()
   if (mp_control_panel) {
     mp_control_panel->tick ();
   }
+  if (mp_hierarchy_panel) {
+    mp_hierarchy_panel->tick ();
+  }
 }
 
 void LayoutView::close ()

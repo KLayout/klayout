@@ -910,6 +910,18 @@ public:
   }
 
   /**
+   *  @brief Applies shortcuts to the menu items
+   *  @param key_bindings An array of menu item paths and key bindings
+   */
+  void apply_key_bindings (const std::vector<std::pair<std::string, std::string> > &key_bindings);
+
+  /**
+   *  @brief Applies hidden flags to the menu items
+   *  @param hidden_flags An array of menu item paths and hidden flags
+   */
+  void apply_hidden_flags (const std::vector<std::pair<std::string, bool> > &hidden_flags);
+
+  /**
    *  @brief Gets the root node of the menu
    */
   const AbstractMenuItem &root () const

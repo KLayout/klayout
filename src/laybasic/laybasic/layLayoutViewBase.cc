@@ -1559,6 +1559,22 @@ LayoutViewBase::configure (const std::string &name, const std::string &value)
     //  do not take - let others receive this configuration as well
     return false;
 
+  } else if (name == cfg_key_bindings) {
+
+    //  only configure the key bindings in the standalone case
+    if (dispatcher () == this) {
+      m_key_bindings = unpack_key_binding (value);
+    }
+    return true;
+
+  } else if (name == cfg_menu_items_hidden) {
+
+    //  only configure the key bindings in the standalone case
+    if (dispatcher () == this) {
+      m_hidden_flags = unpack_menu_items_hidden (value);
+    }
+    return true;
+
   } else {
     return false;
   }
@@ -1567,7 +1583,10 @@ LayoutViewBase::configure (const std::string &name, const std::string &value)
 void
 LayoutViewBase::config_finalize ()
 {
-  //  .. nothing yet ..
+  if (menu ()) {
+    menu ()->apply_key_bindings (m_key_bindings);
+    menu ()->apply_hidden_flags (m_hidden_flags);
+  }
 }
 
 void 

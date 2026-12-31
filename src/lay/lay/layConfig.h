@@ -45,8 +45,6 @@ static const std::string cfg_mru_sessions ("mru-sessions");
 static const std::string cfg_mru_bookmarks ("mru-bookmarks");
 static const std::string cfg_keep_backups ("keep-backups");
 static const std::string cfg_technologies ("technology-data");
-static const std::string cfg_key_bindings ("key-bindings");
-static const std::string cfg_menu_items_hidden ("menu-items-hidden");
 static const std::string cfg_show_toolbar ("show-toolbar");
 static const std::string cfg_show_navigator ("show-navigator");
 static const std::string cfg_navigator_all_hier_levels ("navigator-show-all-hier-levels");

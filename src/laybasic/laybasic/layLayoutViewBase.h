@@ -3183,6 +3183,9 @@ private:
 
   BookmarkList m_bookmarks;
 
+  std::vector<std::pair<std::string, std::string> > m_key_bindings;
+  std::vector<std::pair<std::string, bool> > m_hidden_flags;
+
   std::vector<lay::LayerPropertiesList *> m_layer_properties_lists;
   unsigned int m_current_layer_list;
 

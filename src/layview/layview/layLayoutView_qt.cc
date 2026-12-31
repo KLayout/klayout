@@ -1247,6 +1247,8 @@ LayoutView::config_finalize ()
   //  It's important that the editor option pages are updated last - because the
   //  configuration change may trigger other configuration changes
   dm_setup_editor_option_pages ();
+
+  LayoutViewBase::config_finalize ();
 }
 
 void

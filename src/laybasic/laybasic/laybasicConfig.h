@@ -174,6 +174,9 @@ static const std::string cfg_guiding_shape_vertex_size ("guiding-shape-vertex-si
 
 static const std::string cfg_properties_dialog_relative_mode ("properties-dialog-relative-mode");
 
+static const std::string cfg_key_bindings ("key-bindings");
+static const std::string cfg_menu_items_hidden ("menu-items-hidden");
+
 }
 
 #endif

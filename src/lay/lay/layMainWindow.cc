@@ -1096,29 +1096,13 @@ MainWindow::configure (const std::string &name, const std::string &value)
 void
 MainWindow::apply_hidden ()
 {
-  for (std::vector<std::pair<std::string, bool> >::const_iterator hf = m_hidden.begin (); hf != m_hidden.end (); ++hf) {
-    lay::AbstractMenuItem *item = menu ()->find_item_exact (hf->first);
-    if (item && item->primary ()) {
-      lay::Action *a = item->action ();
-      if (a) {
-        a->set_hidden (hf->second);
-      }
-    }
-  }
+  menu ()->apply_hidden_flags (m_hidden);
 }
 
 void
 MainWindow::apply_key_bindings ()
 {
-  for (std::vector<std::pair<std::string, std::string> >::const_iterator kb = m_key_bindings.begin (); kb != m_key_bindings.end (); ++kb) {
-    lay::AbstractMenuItem *item = menu ()->find_item_exact (kb->first);
-    if (item && item->primary ()) {
-      lay::Action *a = item->action ();
-      if (a) {
-        a->set_shortcut (kb->second);
-      }
-    }
-  }
+  menu ()->apply_key_bindings (m_key_bindings);
 }
 
 bool

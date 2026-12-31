@@ -24,6 +24,7 @@
 #include "gsiSignals.h"
 #include "layMainWindow.h"
 #include "layConfig.h"
+#include "laybasicConfig.h"
 
 #if defined(HAVE_QTBINDINGS)
 # include "gsiQtGuiExternals.h"

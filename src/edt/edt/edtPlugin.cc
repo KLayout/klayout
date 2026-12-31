@@ -149,6 +149,11 @@ public:
     return names;
   }
 
+  virtual bool is_essential () const
+  {
+    return true;
+  }
+
 private:
   std::string m_title;
   std::string m_mouse_mode;

@@ -153,6 +153,11 @@ public:
   virtual void init_ui (QWidget *parent);
 #endif
 
+  /**
+   *  @brief Call regularily if deferred methods are not available
+   */
+  void tick ();
+
   void set_colors (tl::Color background, tl::Color foreground, tl::Color active);
 
   /**

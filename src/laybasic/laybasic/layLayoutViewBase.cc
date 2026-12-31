@@ -537,8 +537,13 @@ void
 LayoutViewBase::tick ()
 {
   timer ();
-  update_action_states (this, menu (), manager ());
+
+  if (mp_canvas) {
+    mp_canvas->tick ();
+  }
   lay::Plugin::tick ();
+
+  update_action_states (this, menu (), manager ());
 }
 
 void

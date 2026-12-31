@@ -1077,6 +1077,13 @@ Service::edit_cancel ()
   }
 }
 
+void
+Service::tick ()
+{
+  dm_selection_to_view.execute_if_needed ();
+  Plugin::tick ();
+}
+
 void 
 Service::del ()
 {

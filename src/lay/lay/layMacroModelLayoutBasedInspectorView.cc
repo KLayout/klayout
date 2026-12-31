@@ -60,9 +60,6 @@ static void add_actions_to_widget (const lay::AbstractMenuItem &item, QWidget *w
   }
 }
 
-namespace
-{
-
 void
 MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidget *parent) const
 {
@@ -70,6 +67,7 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
   dialog.setWindowTitle (QObject::tr ("Inspector View"));
 
   QVBoxLayout *dialog_layout = new QVBoxLayout (&dialog);
+  dialog_layout->setContentsMargins (QMargins (6, 0, 6, 6));
 
   QToolBar *tbar = new QToolBar (&dialog);
   dialog_layout->addWidget (tbar);

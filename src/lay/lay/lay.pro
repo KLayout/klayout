@@ -136,6 +136,7 @@ SOURCES = \
     layMacroEditorDialog.cc \
     layMacroEditorPage.cc \
     layMacroEditorTree.cc \
+    layMacroModelContainerInspectorViews.cc \
     layMacroModelInspectorViewProvider.cc \
     layMacroModelLayoutBasedInspectorView.cc \
     layMacroModelLayoutInspectorView.cc \

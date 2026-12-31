@@ -34,6 +34,10 @@
 #include "dbEdgePair.h"
 #include "dbText.h"
 #include "dbLayout.h"
+#include "dbRegion.h"
+#include "dbEdges.h"
+#include "dbEdgePairs.h"
+#include "dbTexts.h"
 
 namespace
 {
@@ -121,4 +125,12 @@ TEST(3_ShapeProviders)
 TEST(4_LayoutProvider)
 {
   EXPECT_EQ (lay::MacroModelInspectorViewProvider::find (gsi::cls_decl<db::Layout> ()) != 0, true);
+}
+
+TEST(5_ContainerProviders)
+{
+  EXPECT_EQ (lay::MacroModelInspectorViewProvider::find (gsi::cls_decl<db::Region> ()) != 0, true);
+  EXPECT_EQ (lay::MacroModelInspectorViewProvider::find (gsi::cls_decl<db::Edges> ()) != 0, true);
+  EXPECT_EQ (lay::MacroModelInspectorViewProvider::find (gsi::cls_decl<db::EdgePairs> ()) != 0, true);
+  EXPECT_EQ (lay::MacroModelInspectorViewProvider::find (gsi::cls_decl<db::Texts> ()) != 0, true);
 }

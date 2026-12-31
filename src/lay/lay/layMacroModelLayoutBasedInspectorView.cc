@@ -85,6 +85,13 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
   lay::LayoutViewWidget *view_widget = new lay::LayoutViewWidget (&manager, false, lay::Dispatcher::instance (), 0, options);
   lay::LayoutView *view = view_widget->view ();
 
+  //  enable text rendering in views based on some heuristics
+  if (layout.cells () == 1) {
+    //  specifically for single-text views
+    view->text_lazy_rendering (false);
+  }
+  view->text_visible (true);
+
   lay::AbstractMenu *menu = view->menu ();
   if (menu) {
     add_actions_to_widget (menu->root (), &dialog);

@@ -84,7 +84,7 @@ tl::Variant ruby2c<tl::Variant> (VALUE rval)
     }
     return r;
 
-  } else if (TYPE (rval) == T_DATA) {
+  } else if (TYPE (rval) == T_DATA && find_cclass_maybe_null (rb_class_of (rval)) != 0) {
 
     //  some types are supported through "complex" tl::Variant's
     Proxy *p = 0;

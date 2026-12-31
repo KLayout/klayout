@@ -32,6 +32,7 @@ SOURCES = \
   dbRecursiveShapeIteratorTests.cc \
   dbHierProcessorTests.cc \
   dbDeepRegionTests.cc \
+  dbDatabaseUnitCollectorTests.cc \
   dbDeepShapeStoreTests.cc \
   dbHierNetworkProcessorTests.cc \
   dbNetlistTests.cc \

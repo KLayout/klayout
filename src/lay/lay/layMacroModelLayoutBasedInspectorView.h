@@ -26,8 +26,6 @@
 
 #include "layCommon.h"
 #include "layMacroModelInspectorViewProvider.h"
-#include "dbPoint.h"
-#include "tlMath.h"
 
 namespace db
 {
@@ -37,45 +35,6 @@ namespace db
 namespace lay
 {
 
-/**
- *  @brief A utiliy class to guess a good DBU value
- *
- *  The procedure is: instantiate the DatabaseUnitCollector
- *  object, feed it points and read a suitable DBU using the
- *  "dbu" method.
- */
-class LAY_PUBLIC DatabaseUnitCollector
-{
-public:
-  DatabaseUnitCollector ()
-    : m_dbu (1.0)
-  {
-    //  .. nothing yet ..
-  }
-
-  DatabaseUnitCollector &operator+= (double coord)
-  {
-    if (fabs (coord) > db::epsilon) {
-      m_dbu = tl::gcd (m_dbu, fabs (coord));
-    }
-    return *this;
-  }
-
-  DatabaseUnitCollector &operator+= (const db::DPoint &pt)
-  {
-    *this += pt.x ();
-    *this += pt.y ();
-    return *this;
-  }
-
-  double dbu () const
-  {
-    return std::max (m_dbu, db::coord_traits<double>::prec ());
-  }
-
-private:
-  double m_dbu;
-};
 
 /**
  *  @brief A base class for inspector views based on a layout view

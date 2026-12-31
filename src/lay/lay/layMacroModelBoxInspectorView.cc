@@ -22,6 +22,7 @@
 
 
 #include "layMacroModelLayoutBasedInspectorView.h"
+#include "dbDatabaseUnitCollector.h"
 #include "dbLayout.h"
 #include "dbBox.h"
 #include "dbTrans.h"
@@ -45,13 +46,12 @@ public:
 
   virtual void show (void *value, const gsi::ClassBase *cls, QWidget *parent) const
   {
-    DatabaseUnitCollector dbu_collector;
+    db::DatabaseUnitCollector dbu_collector;
 
     db::Box box;
     if (cls == gsi::cls_decl<db::DBox> ()) {
       const db::DBox *dbox = static_cast<const db::DBox *> (value);
-      dbu_collector += dbox->p1 ();
-      dbu_collector += dbox->p2 ();
+      dbu_collector += *dbox;
       box = static_cast<const db::DBox *> (value)->transformed (db::CplxTrans (dbu_collector.dbu ()).inverted ());
     } else {
       box = *static_cast<const db::Box *> (value);

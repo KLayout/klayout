@@ -229,6 +229,34 @@ public:
   }
 
   /**
+   *  @brief Configuration finalization
+   *
+   *  This method is called after all configuration changes have been applied.
+   *  A derived class might implement this method in order to do some post-
+   *  processing of the configuration.
+   */
+  virtual void config_finalize ()
+  {
+    //  .. the default implementation does nothing ..
+  }
+
+  /**
+   *  @brief Sets the current dispatcher for configure and config_finalize
+   *
+   *  This is a hack - actually, configure and config_finalize should have
+   *  a dispatcher parameter, but for backward compatibility of the API,
+   *  we set this temporarily with this function.
+   */
+  static void set_current_dispatcher (lay::Dispatcher *dispatcher);
+
+  /**
+   *  @brief Gets the current dispatcher or the global one
+   *
+   *  See set_current_dispatcher for details.
+   */
+  static lay::Dispatcher *current_dispatcher ();
+
+  /**
    *  @brief Global menu handler
    *
    *  This menu handler is called before the view specific handler is 
@@ -239,18 +267,6 @@ public:
   {
     //  The default implementation does nothing.
     return false;
-  }
-
-  /**
-   *  @brief Configuration finalization
-   *
-   *  This method is called after all configuration changes have been applied.
-   *  A derived class might implement this method in order to do some post-
-   *  processing of the configuration.
-   */
-  virtual void config_finalize ()
-  {
-    //  .. the default implementation does nothing ..
   }
 
   /**

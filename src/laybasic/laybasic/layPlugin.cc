@@ -103,6 +103,21 @@ PluginDeclaration::menu_symbols ()
   return symbols;
 }
 
+//  NOTE: this is a hack - see description of PluginDeclaration::set_current_dispatcher
+static lay::Dispatcher *sp_current_dispatcher = 0;
+
+void
+PluginDeclaration::set_current_dispatcher (lay::Dispatcher *dispatcher)
+{
+  sp_current_dispatcher = dispatcher;
+}
+
+lay::Dispatcher *
+PluginDeclaration::current_dispatcher ()
+{
+  return sp_current_dispatcher ? sp_current_dispatcher : lay::Dispatcher::instance ();
+}
+
 namespace {
 
 class GenericMenuAction
@@ -498,6 +513,8 @@ Plugin::config_set (const std::string &name, const std::string &value)
 void 
 Plugin::config_end ()
 {
+  dm_finalize_config.cancel ();
+
   //  finish static configurations for plugins if the root is addressed
   if (! mp_parent && ! m_standalone) {
     for (tl::Registrar<lay::PluginDeclaration>::iterator cls = tl::Registrar<lay::PluginDeclaration>::begin (); cls != tl::Registrar<lay::PluginDeclaration>::end (); ++cls) {

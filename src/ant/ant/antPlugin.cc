@@ -213,7 +213,7 @@ PluginDeclaration::configure (const std::string &name, const std::string &value)
 {
   if (name == cfg_ruler_templates) {
 
-    lay::Dispatcher *dispatcher = lay::Dispatcher::instance (); // @@@ pass configure?
+    lay::Dispatcher *dispatcher = lay::PluginDeclaration::current_dispatcher ();   //  TODO: should be passed as parameter of configure
     if (dispatcher) {
       ant::DispatcherInfo *info = ant::DispatcherInfo::get (dispatcher);
       info->templates = ant::Template::from_string (value);
@@ -222,7 +222,7 @@ PluginDeclaration::configure (const std::string &name, const std::string &value)
 
   } else if (name == cfg_current_ruler_template) {
     
-    lay::Dispatcher *dispatcher = lay::Dispatcher::instance (); // @@@ pass configure?
+    lay::Dispatcher *dispatcher = lay::PluginDeclaration::current_dispatcher ();   //  TODO: should be passed as parameter of configure
     if (dispatcher) {
 
       int n = 0;
@@ -243,7 +243,7 @@ PluginDeclaration::configure (const std::string &name, const std::string &value)
 void 
 PluginDeclaration::config_finalize ()
 {
-  lay::Dispatcher *dispatcher = lay::Dispatcher::instance (); // @@@ pass from config_finalize
+  lay::Dispatcher *dispatcher = lay::PluginDeclaration::current_dispatcher ();   //  TODO: should be passed as parameter of config_finalize
   if (! dispatcher) {
     return;
   }
@@ -440,8 +440,15 @@ PluginDeclaration::register_annotation_template (const ant::Template &t, lay::Pl
 
   info->templates.push_back (t);
 
-  dispatcher->config_set (cfg_ruler_templates, ant::TemplatesConverter ().to_string (info->templates));
-  dispatcher->config_end (); //  @@@ which dispatcher does this send to config_finalize? -> needs Dispatcher argument of finalize_config
+  try {
+    lay::PluginDeclaration::set_current_dispatcher (dispatcher);  //  NOTE: this is a hack ...
+    dispatcher->config_set (cfg_ruler_templates, ant::TemplatesConverter ().to_string (info->templates));
+    dispatcher->config_end ();
+    lay::PluginDeclaration::set_current_dispatcher (0);
+  } catch (...) {
+    lay::PluginDeclaration::set_current_dispatcher (0);
+    throw;
+  }
 }
 
 void
@@ -469,8 +476,15 @@ PluginDeclaration::unregister_annotation_template (const std::string &category, 
 
   info->templates.swap (tpl);
 
-  dispatcher->config_set (cfg_ruler_templates, ant::TemplatesConverter ().to_string (info->templates));
-  dispatcher->config_end (); //  @@@ which dispatcher does this send to config_finalize? -> needs Dispatcher argument of finalize_config
+  try {
+    lay::PluginDeclaration::set_current_dispatcher (dispatcher);  //  NOTE: this is a hack ...
+    dispatcher->config_set (cfg_ruler_templates, ant::TemplatesConverter ().to_string (info->templates));
+    dispatcher->config_end ();
+    lay::PluginDeclaration::set_current_dispatcher (0);
+  } catch (...) {
+    lay::PluginDeclaration::set_current_dispatcher (0);
+    throw;
+  }
 }
 
 static tl::RegisteredClass<lay::PluginDeclaration> config_decl (new ant::PluginDeclaration (), 3000, "ant::Plugin");

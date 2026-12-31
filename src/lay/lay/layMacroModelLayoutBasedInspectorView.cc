@@ -36,6 +36,7 @@
 #include <QSplitter>
 #include <QVBoxLayout>
 #include <QToolBar>
+#include <QCoreApplication>
 
 namespace lay
 {

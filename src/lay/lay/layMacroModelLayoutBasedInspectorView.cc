@@ -28,6 +28,7 @@
 #include "layLayerControlPanel.h"
 #include "layAbstractMenu.h"
 #include "layStatusWidgets.h"
+#include "laybasicConfig.h"
 #include "tlSleep.h"
 #include "dbLayout.h"
 
@@ -63,7 +64,7 @@ static void add_actions_to_widget (const lay::AbstractMenuItem &item, QWidget *w
 }
 
 void
-MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidget *parent) const
+MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidget *parent, bool unit_is_dbu) const
 {
   db::Manager manager;
 
@@ -91,6 +92,10 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
     view->text_lazy_rendering (false);
   }
   view->text_visible (true);
+
+  if (unit_is_dbu) {
+    view->config_set (lay::cfg_grid_unit_is_dbu, tl::to_string (true));
+  }
 
   lay::AbstractMenu *menu = view->menu ();
   if (menu) {

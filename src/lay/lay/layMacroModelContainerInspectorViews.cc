@@ -64,9 +64,11 @@ public:
 
     //  take the DBU from the original layout if there is one
     double dbu = 1.0;
+    bool unit_is_dbu = true;
     std::pair<db::RecursiveShapeIterator, db::ICplxTrans> iter = container->begin_iter ();
     if (iter.first.layout ()) {
       dbu = iter.first.layout ()->dbu ();
+      unit_is_dbu = false;
     }
 
     db::Layout layout;
@@ -77,7 +79,7 @@ public:
 
     container->insert_into (&layout, ci, li);
 
-    show_layout (layout, parent);
+    show_layout (layout, parent, unit_is_dbu);
   }
 };
 

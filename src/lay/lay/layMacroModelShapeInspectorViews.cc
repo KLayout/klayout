@@ -67,12 +67,15 @@ public:
     db::DatabaseUnitCollector dbu_collector;
 
     Sh shape;
+    bool unit_is_dbu;
     if (cls == gsi::cls_decl<DSh> ()) {
       const DSh *dshape = static_cast<const DSh *> (value);
       dbu_collector += *dshape;
       shape = dshape->transformed (db::CplxTrans (dbu_collector.dbu ()).inverted ());
+      unit_is_dbu = false;
     } else {
       shape = *static_cast<const Sh *> (value);
+      unit_is_dbu = true;
     }
 
     db::Layout layout;
@@ -83,7 +86,7 @@ public:
 
     layout.cell (ci).shapes (li).insert (shape);
 
-    show_layout (layout, parent);
+    show_layout (layout, parent, unit_is_dbu);
   }
 };
 

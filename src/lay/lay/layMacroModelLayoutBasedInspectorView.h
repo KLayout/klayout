@@ -65,8 +65,9 @@ protected:
    *
    *  @param layout The layout to show
    *  @param parent The parent widget for the dialog
+   *  @param unit_is_dbu If true, the view shows "DBU" as unit instead of micrometers (used for DBU = 1)
    */
-  void show_layout (const db::Layout &layout, QWidget *parent) const;
+  void show_layout (const db::Layout &layout, QWidget *parent, bool unit_is_dbu) const;
 };
 
 }

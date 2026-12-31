@@ -49,7 +49,7 @@ public:
 
   virtual void show (void *value, const gsi::ClassBase * /*cls*/, QWidget *parent) const
   {
-    show_layout (*static_cast<const db::Layout *> (value), parent);
+    show_layout (*static_cast<const db::Layout *> (value), parent, false);
   }
 };
 

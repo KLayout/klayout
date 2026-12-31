@@ -63,8 +63,11 @@ static void add_actions_to_widget (const lay::AbstractMenuItem &item, QWidget *w
 void
 MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidget *parent) const
 {
+  db::Manager manager;
+
   QDialog dialog (parent);
   dialog.setWindowTitle (QObject::tr ("Inspector View"));
+  dialog.setModal (true);
 
   QVBoxLayout *dialog_layout = new QVBoxLayout (&dialog);
   dialog_layout->setContentsMargins (QMargins (6, 0, 6, 6));
@@ -75,8 +78,6 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
 
   QSplitter *splitter = new QSplitter (Qt::Horizontal, &dialog);
   dialog_layout->addWidget (splitter, 1);
-
-  db::Manager manager;
 
   unsigned int options = lay::LayoutView::LV_PrivateConfiguration | lay::LayoutView::LV_NoPlugins | lay::LayoutView::LV_NoLibrariesView | lay::LayoutView::LV_NoEditorOptionsPanel | lay::LayoutView::LV_NoBookmarksView;
   lay::LayoutViewWidget *view_widget = new lay::LayoutViewWidget (&manager, false, lay::Dispatcher::instance (), 0, options);
@@ -108,7 +109,7 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
 
   splitter->setStretchFactor (splitter->indexOf (view_widget), 1);
 
-  QHBoxLayout *status_bar_layout = new QHBoxLayout (&dialog);
+  QHBoxLayout *status_bar_layout = new QHBoxLayout ();
   dialog_layout->addLayout (status_bar_layout);
 
   lay::MessageStatusWidget *msg_status = new lay::MessageStatusWidget (&dialog);

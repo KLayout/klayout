@@ -70,7 +70,7 @@ public:
 
   double dbu () const
   {
-    return m_dbu;
+    return std::max (m_dbu, db::coord_traits<double>::prec ());
   }
 
 private:

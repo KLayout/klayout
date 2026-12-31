@@ -138,6 +138,7 @@ SOURCES = \
     layMacroEditorTree.cc \
     layMacroModelInspectorViewProvider.cc \
     layMacroModelLayoutBasedInspectorView.cc \
+    layMacroModelLayoutInspectorView.cc \
     layMacroModelShapeInspectorViews.cc \
     layMacroPropertiesDialog.cc \
     layMacroVariableView.cc \

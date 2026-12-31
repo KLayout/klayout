@@ -386,6 +386,11 @@ public:
 #endif
   }
 
+  virtual bool is_essential () const
+  {
+    return true;
+  }
+
 private:
   lay::Dispatcher *mp_root;
   std::string m_title;

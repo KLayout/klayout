@@ -33,6 +33,7 @@
 #include "dbEdge.h"
 #include "dbEdgePair.h"
 #include "dbText.h"
+#include "dbLayout.h"
 
 namespace
 {
@@ -115,4 +116,9 @@ TEST(3_ShapeProviders)
   const lay::MacroModelInspectorViewProvider *pp = lay::MacroModelInspectorViewProvider::find (gsi::cls_decl<db::Polygon> ());
   EXPECT_EQ (pp == lay::MacroModelInspectorViewProvider::find (gsi::cls_decl<db::DPolygon> ()), true);
   EXPECT_EQ (pp == lay::MacroModelInspectorViewProvider::find (gsi::cls_decl<db::Path> ()), false);
+}
+
+TEST(4_LayoutProvider)
+{
+  EXPECT_EQ (lay::MacroModelInspectorViewProvider::find (gsi::cls_decl<db::Layout> ()) != 0, true);
 }

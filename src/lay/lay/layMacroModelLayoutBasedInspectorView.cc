@@ -28,6 +28,7 @@
 #include "layLayerControlPanel.h"
 #include "layAbstractMenu.h"
 #include "layStatusWidgets.h"
+#include "tlSleep.h"
 #include "dbLayout.h"
 
 #include <QDialog>
@@ -141,7 +142,8 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
 
   while (dialog.isVisible ()) {
     view->tick ();
-    QCoreApplication::processEvents (QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 1);
+    QCoreApplication::processEvents (QEventLoop::AllEvents);
+    tl::msleep (10);
   }
 }
 

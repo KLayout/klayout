@@ -87,6 +87,7 @@ SOURCES = \
   gsiDeclLayNetlistBrowserDialog.cc \
   gsiDeclLayStream.cc \
   gsiDeclLayWidgets.cc \
+  layStatusWidgets.cc \
   layuiForceLink.cc \
   layBackgroundAwareTreeStyle.cc \
   layBookmarkManagementForm.cc \
@@ -144,6 +145,7 @@ SOURCES = \
   rdbMarkerBrowserPage.cc \
 
 HEADERS = \
+  layStatusWidgets.h \
   layuiForceLink.h \
   layBackgroundAwareTreeStyle.h \
   layBookmarkManagementForm.h \

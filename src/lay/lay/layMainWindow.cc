@@ -186,7 +186,6 @@ MainWindow::MainWindow (QApplication *app, const char *name, bool undo_enabled)
       m_synchronous (false),
       m_busy (false),
       mp_app (app),
-      m_message_timer_priority (-1),
       m_manager (undo_enabled)
 {
   setAnimated (false);
@@ -364,49 +363,14 @@ MainWindow::MainWindow (QApplication *app, const char *name, bool undo_enabled)
   mp_status_bar = statusBar ();
   mp_status_bar->setObjectName (QString::fromUtf8 ("status_bar"));
 
-  QLabel *tech_status_icon = new QLabel (mp_status_bar);
-  tech_status_icon->setText(QString::fromUtf8 ("<html>&nbsp;<b>T</b></html>"));
-  mp_status_bar->addWidget (tech_status_icon);
+  mp_tech_status = new lay::TechnologyStatusWidget (mp_status_bar);
+  mp_status_bar->addWidget (mp_tech_status);
 
-  mp_tech_status_label = new QLabel (mp_status_bar);
-  mp_tech_status_label->setObjectName (QString::fromUtf8 ("tech_status_label"));
-  mp_tech_status_label->setMinimumSize (QSize (100, 0));
-  mp_tech_status_label->setToolTip (QObject::tr ("Current technology"));
-  mp_status_bar->addWidget (mp_tech_status_label);
+  mp_msg_status = new lay::MessageStatusWidget (mp_status_bar);
+  mp_status_bar->addWidget (mp_msg_status, 1);
 
-  QLabel *sel_status_icon = new QLabel (mp_status_bar);
-  sel_status_icon->setText(QString::fromUtf8 ("<html><b>&nbsp;&nbsp;G</b></html>"));
-  mp_status_bar->addWidget (sel_status_icon);
-
-  mp_msg_label = new QLabel (mp_status_bar);
-  mp_msg_label->setObjectName (QString::fromUtf8 ("msg_label"));
-  mp_msg_label->setToolTip (QObject::tr ("General status"));
-  mp_status_bar->addWidget (mp_msg_label, 1);
-
-  QLabel *xy_status_icon = new QLabel (mp_status_bar);
-  xy_status_icon->setText(QString::fromUtf8 ("<html><b>&nbsp;&nbsp;xy</b></html>"));
-  mp_status_bar->addWidget (xy_status_icon);
-
-  mp_cp_frame = new QFrame (mp_status_bar);
-  mp_status_bar->addWidget (mp_cp_frame);
-
-  QHBoxLayout *cp_frame_ly = new QHBoxLayout (mp_cp_frame);
-  cp_frame_ly->setContentsMargins (0, 0, 0, 0);
-  cp_frame_ly->setSpacing (0);
-  mp_cpx_label = new QLabel (mp_cp_frame);
-  mp_cpx_label->setObjectName (QString::fromUtf8 ("cpx_label"));
-  mp_cpx_label->setAlignment (Qt::AlignVCenter | Qt::AlignRight);
-  mp_cpx_label->setMinimumSize (100, 0);
-  mp_cpx_label->setToolTip (QObject::tr ("Current cursor position (x)"));
-  cp_frame_ly->addWidget (mp_cpx_label);
-  cp_frame_ly->insertSpacing (-1, 6);
-  mp_cpy_label = new QLabel (mp_cp_frame);
-  mp_cpy_label->setObjectName (QString::fromUtf8 ("cpy_label"));
-  mp_cpy_label->setAlignment (Qt::AlignVCenter | Qt::AlignRight);
-  mp_cpy_label->setMinimumSize (100, 0);
-  mp_cpy_label->setToolTip (QObject::tr ("Current cursor position (y)"));
-  cp_frame_ly->addWidget (mp_cpy_label);
-  cp_frame_ly->insertSpacing (-1, 6);
+  mp_coord_status = new lay::CoordinateStatusWidget (mp_status_bar);
+  mp_status_bar->addWidget (mp_coord_status);
 
   //  select the default mode
   select_mode (lay::LayoutView::default_mode ());
@@ -447,11 +411,7 @@ MainWindow::MainWindow (QApplication *app, const char *name, bool undo_enabled)
   //  log viewer dialog
   mp_log_viewer_dialog = new lay::LogViewerDialog (0);
 
-  //  install timer for message timeout
-  connect (&m_message_timer, SIGNAL (timeout ()), this, SLOT (message_timer ()));
-  m_message_timer.setSingleShot (true);
-
-  //  install timer for reload message display
+  //  install timer for file changes
   connect (&m_file_changed_timer, SIGNAL (timeout ()), this, SLOT (file_changed_timer()));
   m_file_changed_timer.setSingleShot (true);
 
@@ -556,9 +516,9 @@ MainWindow::technology_changed ()
   lay::TechnologyController *tc = lay::TechnologyController::instance ();
   if (tc) {
     if (tc->active_technology ()) {
-      tech_message (tech_string_from_name (tc->active_technology ()->name ()));
+      mp_tech_status->tech_message (tech_string_from_name (tc->active_technology ()->name ()));
     } else {
-      tech_message (std::string ());
+      mp_tech_status->tech_message (std::string ());
     }
   }
 
@@ -804,131 +764,6 @@ MainWindow::about_to_exec ()
       return;
     }
   }
-}
-
-void
-MainWindow::tech_message (const std::string &s)
-{
-  mp_tech_status_label->setText(tl::to_qstring (s));
-}
-
-static int fm_width (const QFontMetrics &fm, const QString &s)
-{
-#if QT_VERSION >= 0x60000
-  return fm.horizontalAdvance (s);
-#else
-  return fm.width (s);
-#endif
-}
-
-void
-MainWindow::format_message ()
-{
-  std::string msg;
-  if (! m_messages.empty ()) {
-    msg = (--m_messages.end ())->second;
-  }
-
-  QFontMetrics fm (mp_msg_label->font ());
-
-  std::string full_message;
-  for (const char *c = msg.c_str (); *c; ++c) {
-    if (*c == '\\' && (c[1] == '(' || c[1] == ')')) {
-      ++c;
-    } else {
-      full_message += *c;
-    }
-  }
-
-  std::string short_message;
-  size_t ndrop = 0;
-  size_t prev_len = 0;
-  bool use_ellipsis = true;
-
-  do {
-
-    size_t nsection = 0;
-    bool in_drop = false;
-    prev_len = ndrop > 0 ? short_message.size () : std::numeric_limits<size_t>::max ();
-
-    short_message.clear ();
-
-    for (const char *c = msg.c_str (); *c; ++c) {
-      if (*c == '\\' && c[1] == '(') {
-        if (nsection++ < ndrop) {
-          in_drop = true;
-          if (use_ellipsis) {
-            short_message += "...";
-            use_ellipsis = false;
-          }
-        }
-        ++c;
-      } else if (*c == '\\' && c[1] == ')') {
-        in_drop = false;
-        ++c;
-      } else if (! in_drop) {
-        use_ellipsis = true;
-        short_message += *c;
-      }
-    }
-
-    ++ndrop;
-
-  } while (short_message.size () < prev_len && fm_width (fm, QString::fromUtf8 (" ") + tl::to_qstring (short_message)) > mp_msg_label->width ());
-
-  mp_msg_label->setText (QString::fromUtf8 (" ") + tl::to_qstring (short_message));
-  mp_msg_label->setToolTip (tl::to_qstring (full_message));
-}
-
-void
-MainWindow::message (const std::string &s, int ms, int priority)
-{
-  if (s.empty () && priority < 0) {
-
-    m_messages.clear ();
-
-  } else if (s.empty ()) {
-
-    m_messages.erase (priority);
-
-  } else {
-
-    //  simulate timeout of previous message timer
-    if (m_message_timer_priority >= 0) {
-      m_messages.erase (m_message_timer_priority);
-    }
-
-    m_messages[priority] = s;
-
-    if (ms >= 0) {
-      m_message_timer_priority = priority;
-      m_message_timer.start (ms);
-    } else {
-      m_message_timer_priority = -1;
-    }
-
-  }
-
-  format_message ();
-}
-
-void
-MainWindow::clear_messages ()
-{
-  m_message_timer.stop ();
-  m_message_timer_priority = -1;
-  m_messages.clear ();
-  format_message ();
-}
-
-void
-MainWindow::message_timer ()
-{
-  if (m_message_timer_priority >= 0) {
-    m_messages.erase (m_message_timer_priority);
-  }
-  m_message_timer_priority = -1;
-  format_message ();
 }
 
 void
@@ -1511,12 +1346,6 @@ MainWindow::save_state_to_config ()
 }
 
 void
-MainWindow::resizeEvent (QResizeEvent *)
-{
-  format_message ();
-}
-
-void
 MainWindow::closeEvent (QCloseEvent *event)
 {
   if (! m_exited) {
@@ -1687,6 +1516,18 @@ lay::LayoutView *
 MainWindow::current_view () const
 {
   return lay::LayoutView::current ();
+}
+
+void
+MainWindow::message (const std::string &s, int ms, int prio)
+{
+  mp_msg_status->message (s, ms, prio);
+}
+
+void
+MainWindow::clear_messages ()
+{
+  mp_msg_status->clear_messages ();
 }
 
 void
@@ -2422,9 +2263,9 @@ MainWindow::select_view (int index)
 
     current_view_changed ();
 
-    clear_current_pos ();
+    mp_coord_status->clear_current_pos ();
+    mp_msg_status->clear_messages ();
     edits_enabled_changed ();
-    clear_messages ();
     menu_needs_update ();
 
     m_disable_tab_selected = dis;
@@ -2952,10 +2793,10 @@ MainWindow::close_view (int index)
         lay::LayoutView::set_current (0);
         current_view_changed ();
 
-        clear_current_pos ();
+        mp_coord_status->clear_current_pos ();
+        mp_msg_status->clear_messages ();
         edits_enabled_changed ();
         menu_needs_update ();
-        clear_messages ();
 
         update_dock_widget_state ();
 
@@ -3440,9 +3281,9 @@ MainWindow::add_view (lay::LayoutViewWidget *view)
   connect (view, SIGNAL (dirty_changed (lay::LayoutView *)), this, SLOT (view_title_changed (lay::LayoutView *)));
   connect (view, SIGNAL (edits_enabled_changed ()), this, SLOT (edits_enabled_changed ()));
   connect (view, SIGNAL (menu_needs_update ()), this, SLOT (menu_needs_update ()));
-  connect (view, SIGNAL (show_message (const std::string &, int, int)), this, SLOT (message (const std::string &, int, int)));
-  connect (view, SIGNAL (current_pos_changed (double, double, bool)), this, SLOT (current_pos (double, double, bool)));
-  connect (view, SIGNAL (clear_current_pos ()), this, SLOT (clear_current_pos ()));
+  connect (view, SIGNAL (show_message (const std::string &, int, int)), mp_msg_status, SLOT (message (const std::string &, int, int)));
+  connect (view, SIGNAL (current_pos_changed (double, double, bool)), mp_coord_status, SLOT (current_pos (double, double, bool)));
+  connect (view, SIGNAL (clear_current_pos ()), mp_coord_status, SLOT (clear_current_pos ()));
   connect (view, SIGNAL (mode_change (int)), this, SLOT (select_mode (int)));
 
   mp_views.push_back (view);
@@ -3729,20 +3570,6 @@ MainWindow::set_synchronous (bool sync_mode)
   }
 }
 
-void
-MainWindow::current_pos (double x, double y, bool dbu_units)
-{
-  mp_cpx_label->setText (tl::to_qstring (dbu_units ? tl::db_to_string (x) : tl::micron_to_string (x)));
-  mp_cpy_label->setText (tl::to_qstring (dbu_units ? tl::db_to_string (y) : tl::micron_to_string (y)));
-}
-
-void
-MainWindow::clear_current_pos ()
-{
-  mp_cpx_label->setText (QString ());
-  mp_cpy_label->setText (QString ());
-}
-
 QWidget *
 MainWindow::progress_get_widget () const
 {
@@ -3821,7 +3648,7 @@ MainWindow::show_progress_bar (bool show)
 
     mp_main_stack_widget->setCurrentIndex (show ? 1 : 0);
     if (show) {
-      clear_current_pos ();
+      mp_coord_status->clear_current_pos ();
     }
     return true;
 

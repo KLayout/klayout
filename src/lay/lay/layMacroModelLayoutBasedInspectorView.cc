@@ -27,6 +27,7 @@
 #include "layDispatcher.h"
 #include "layLayerControlPanel.h"
 #include "layAbstractMenu.h"
+#include "layStatusWidgets.h"
 #include "dbLayout.h"
 
 #include <QDialog>
@@ -107,8 +108,23 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
 
   splitter->setStretchFactor (splitter->indexOf (view_widget), 1);
 
+  QHBoxLayout *status_bar_layout = new QHBoxLayout (&dialog);
+  dialog_layout->addLayout (status_bar_layout);
+
+  lay::MessageStatusWidget *msg_status = new lay::MessageStatusWidget (&dialog);
+  status_bar_layout->addWidget (msg_status);
+  status_bar_layout->setStretchFactor (msg_status, 1);
+  QObject::connect (view_widget, SIGNAL (show_message (const std::string &, int, int)), msg_status, SLOT (message (const std::string &, int, int)));
+
+  lay::CoordinateStatusWidget *coord_status = new lay::CoordinateStatusWidget (&dialog);
+  status_bar_layout->addWidget (coord_status);
+  QObject::connect (view_widget, SIGNAL (current_pos_changed (double, double, bool)), coord_status, SLOT (current_pos (double, double, bool)));
+  QObject::connect (view_widget, SIGNAL (clear_current_pos ()), coord_status, SLOT (clear_current_pos ()));
+
+  status_bar_layout->addSpacing (10);
+
   QDialogButtonBox *button_box = new QDialogButtonBox (QDialogButtonBox::Close, Qt::Horizontal, &dialog);
-  dialog_layout->addWidget (button_box);
+  status_bar_layout->addWidget (button_box);
   QObject::connect (button_box, SIGNAL (rejected ()), &dialog, SLOT (reject ()));
 
   //  NOTE: the layout view takes ownership of the layout, hence we need a copy.

@@ -132,6 +132,18 @@ LayoutViewFunctions::menu_activated (const std::string &symbol)
     view ()->cancel ();
     view ()->select_mode (lay::LayoutViewBase::default_mode ());
 
+  } else if (symbol == "cm_undo") {
+
+    if (view ()->manager ()) {
+      view ()->manager ()->undo ();
+    }
+
+  } else if (symbol == "cm_redo") {
+
+    if (view ()->manager ()) {
+      view ()->manager ()->redo ();
+    }
+
   } else if (symbol == "cm_show_properties") {
 
     view ()->show_properties ();

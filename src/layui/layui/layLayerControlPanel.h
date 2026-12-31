@@ -266,6 +266,11 @@ public:
   void set_phase (int phase);
 
   /**
+   *  @brief Regular callback for applications when deferred methods are not available
+   */
+  void tick ();
+
+  /**
    *  @brief Tell, if the model has been updated already (true) or if it is still under construction (false)
    */
   bool model_updated ();
@@ -436,7 +441,6 @@ private:
   void signal_vp_changed ();
   void signal_resolution_changed ();
 
-  void schedule_update_content ();
   void do_update_content ();
   void do_update_visibility ();
   void do_update_hidden_flags ();

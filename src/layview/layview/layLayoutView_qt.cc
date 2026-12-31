@@ -695,8 +695,8 @@ LayoutView::init_ui (db::Manager *mgr)
   }
 
 
-  //  for modal views install a temporary global dispatcher which is us
-  if ((options () & lay::LayoutViewBase::LV_ForModalView) != 0) {
+  //  for views with a private configuration install a temporary global dispatcher which is us
+  if ((options () & lay::LayoutViewBase::LV_PrivateConfiguration) != 0) {
 
     lay::Dispatcher *current_dispatcher = dispatcher ();
 
@@ -712,6 +712,10 @@ LayoutView::init_ui (db::Manager *mgr)
       config_set (p->first, p->second);
     }
 
+  }
+
+  if (dispatcher () == this) {
+
     set_menu_parent_widget (mp_widget);
     init_menu ();
 
@@ -722,13 +726,8 @@ LayoutView::init_ui (db::Manager *mgr)
     }
 
   } else {
-
     config_setup ();
-    //  resolve @@@
-    finish ();
-
   }
-
 }
 
 LayoutView::~LayoutView ()
@@ -747,6 +746,14 @@ LayoutView::~LayoutView ()
 QWidget *LayoutView::widget ()
 {
   return mp_widget;
+}
+
+void LayoutView::tick ()
+{
+  lay::LayoutViewBase::tick ();
+  if (mp_control_panel) {
+    mp_control_panel->tick ();
+  }
 }
 
 void LayoutView::close ()
@@ -800,18 +807,6 @@ void LayoutView::close ()
   }
   mp_bookmarks_frame = 0;
   mp_bookmarks_view = 0;
-}
-
-void
-LayoutView::finish ()
-{
-  if (dispatcher () == this) {
-    set_menu_parent_widget (mp_widget);
-    init_menu ();
-    if (mp_widget) {
-      menu ()->build (0, 0);
-    }
-  }
 }
 
 void

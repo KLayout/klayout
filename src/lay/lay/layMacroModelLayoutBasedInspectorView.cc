@@ -34,7 +34,6 @@
 #include <QSplitter>
 #include <QVBoxLayout>
 #include <QToolBar>
-#include <QMenuBar> // @@@
 
 namespace lay
 {
@@ -76,8 +75,10 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
   QSplitter *splitter = new QSplitter (Qt::Horizontal, &dialog);
   dialog_layout->addWidget (splitter, 1);
 
-  unsigned int options = lay::LayoutView::LV_ForModalView | lay::LayoutView::LV_NoPlugins | lay::LayoutView::LV_NoLibrariesView | lay::LayoutView::LV_NoEditorOptionsPanel | lay::LayoutView::LV_NoBookmarksView;
-  lay::LayoutViewWidget *view_widget = new lay::LayoutViewWidget (0, false, lay::Dispatcher::instance (), 0, options);
+  db::Manager manager;
+
+  unsigned int options = lay::LayoutView::LV_PrivateConfiguration | lay::LayoutView::LV_NoPlugins | lay::LayoutView::LV_NoLibrariesView | lay::LayoutView::LV_NoEditorOptionsPanel | lay::LayoutView::LV_NoBookmarksView;
+  lay::LayoutViewWidget *view_widget = new lay::LayoutViewWidget (&manager, false, lay::Dispatcher::instance (), 0, options);
   lay::LayoutView *view = view_widget->view ();
 
   lay::AbstractMenu *menu = view->menu ();
@@ -123,7 +124,6 @@ MacroModelLayoutBasedInspectorView::show_layout (const db::Layout &layout, QWidg
 
   while (dialog.isVisible ()) {
     view->tick ();
-    // @@@ use MacroEditor::process_events?
     QCoreApplication::processEvents (QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 1);
   }
 }

@@ -814,7 +814,7 @@ check_local_operation<TS, TI>::do_compute_local (db::Layout *layout, db::Cell *s
   unsigned int primary_intruder_layer = check_local_operation_base<TS, TI>::m_has_other ? 1 : 0;
 
   //  in the case of a two-layer check, return if there is no second layer shape
-  if (check_local_operation_base<TS, TI>::m_has_other) {
+  if (check_local_operation_base<TS, TI>::m_has_other && ! check_local_operation_base<TS, TI>::m_options.negative) {
 
     bool any = false;
     for (auto i = interactions.begin (); i != interactions.end () && ! any; ++i) {

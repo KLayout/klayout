@@ -1,0 +1,22 @@
+
+source $drc_test_source
+target $drc_test_target
+
+if $drc_test_deep
+  deep
+end
+
+l1 = input(1, 0)
+l2a = input(2, 0)
+l2b = input(3, 0)
+l2c = input(4, 0)
+
+l1.output(1, 0)
+l2a.output(2, 0)
+l2b.output(3, 0)
+l2c.output(4, 0)
+
+l1.drc((separation(l2a) >= 1.0).first_edges).output(100, 0)
+l1.drc((separation(l2b) >= 1.0).first_edges).output(101, 0)
+l1.drc((separation(l2c) >= 1.0).first_edges).output(102, 0)
+

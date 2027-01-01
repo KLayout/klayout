@@ -264,6 +264,133 @@ db::Shape PointDimensionsChangeApplicator::do_apply (db::Shapes &shapes, const d
 }
 
 // -------------------------------------------------------------------------
+//  EdgeChangeApplicator implementation
+
+EdgeChangeApplicator::EdgeChangeApplicator (const db::Edge &edge, const db::Edge &org_edge)
+  : m_edge (edge), m_org_edge (org_edge)
+{
+  //  .. nothing yet ..
+}
+
+db::Shape EdgeChangeApplicator::do_apply (db::Shapes &shapes, const db::Shape &shape, double /*dbu*/, unsigned int /*cv_index*/, unsigned int /*layer*/, bool relative) const
+{
+  //  NOTE: this is a simple implementation as we don't expect editable edges
+  db::Edge org_edge;
+  shape.edge (org_edge);
+
+  db::Edge new_edge;
+  if (relative) {
+
+    db::Vector dp1 = m_edge.p1 () - m_org_edge.p1 ();
+    db::Vector dp2 = m_edge.p2 () - m_org_edge.p2 ();
+
+    new_edge = db::Edge (org_edge.p1 () + dp1, org_edge.p2 () + dp2);
+
+  } else if (m_edge != m_org_edge) {
+
+    db::Point p1 = org_edge.p1 ();
+    db::Point p2 = org_edge.p2 ();
+
+    if (m_edge.p1 ().x () != m_org_edge.p1 ().x ()) {
+      p1.set_x (m_edge.p1 ().x ());
+    }
+    if (m_edge.p1 ().y () != m_org_edge.p1 ().y ()) {
+      p1.set_y (m_edge.p1 ().y ());
+    }
+    if (m_edge.p2 ().x () != m_org_edge.p2 ().x ()) {
+      p2.set_x (m_edge.p2 ().x ());
+    }
+    if (m_edge.p2 ().y () != m_org_edge.p2 ().y ()) {
+      p2.set_y (m_edge.p2 ().y ());
+    }
+
+    new_edge = db::Edge (p1, p2);
+
+  }
+
+  if (new_edge != org_edge) {
+    //  shape changed - replace the old by the new one
+    return shapes.replace (shape, new_edge);
+  } else {
+    //  shape did not change
+    return shape;
+  }
+}
+
+// -------------------------------------------------------------------------
+//  EdgePairChangeApplicator implementation
+
+EdgePairChangeApplicator::EdgePairChangeApplicator (const db::EdgePair &edge_pair, const db::EdgePair &org_edge_pair)
+  : m_edge_pair (edge_pair), m_org_edge_pair (org_edge_pair)
+{
+  //  .. nothing yet ..
+}
+
+db::Shape EdgePairChangeApplicator::do_apply (db::Shapes &shapes, const db::Shape &shape, double /*dbu*/, unsigned int /*cv_index*/, unsigned int /*layer*/, bool relative) const
+{
+  //  NOTE: this is a simple implementation as we don't expect editable edge_pairs
+  db::EdgePair org_edge_pair;
+  shape.edge_pair (org_edge_pair);
+
+  db::EdgePair new_edge_pair;
+  if (relative) {
+
+    db::Vector dfirst_p1 = m_edge_pair.first ().p1 () - m_org_edge_pair.first ().p1 ();
+    db::Vector dfirst_p2 = m_edge_pair.first ().p2 () - m_org_edge_pair.first ().p2 ();
+
+    db::Vector dsecond_p1 = m_edge_pair.second ().p1 () - m_org_edge_pair.second ().p1 ();
+    db::Vector dsecond_p2 = m_edge_pair.second ().p2 () - m_org_edge_pair.second ().p2 ();
+
+    new_edge_pair = db::EdgePair (db::Edge (org_edge_pair.first ().p1 () + dfirst_p1, org_edge_pair.first ().p2 () + dfirst_p2), db::Edge (org_edge_pair.second ().p1 () + dsecond_p1, org_edge_pair.second ().p2 () + dsecond_p2));
+
+  } else if (m_edge_pair != m_org_edge_pair) {
+
+    db::Point first_p1 = org_edge_pair.first ().p1 ();
+    db::Point first_p2 = org_edge_pair.first ().p2 ();
+
+    db::Point second_p1 = org_edge_pair.second ().p1 ();
+    db::Point second_p2 = org_edge_pair.second ().p2 ();
+
+    if (m_edge_pair.first ().p1 ().x () != m_org_edge_pair.first ().p1 ().x ()) {
+      first_p1.set_x (m_edge_pair.first ().p1 ().x ());
+    }
+    if (m_edge_pair.first ().p1 ().y () != m_org_edge_pair.first ().p1 ().y ()) {
+      first_p1.set_y (m_edge_pair.first ().p1 ().y ());
+    }
+    if (m_edge_pair.first ().p2 ().x () != m_org_edge_pair.first ().p2 ().x ()) {
+      first_p2.set_x (m_edge_pair.first ().p2 ().x ());
+    }
+    if (m_edge_pair.first ().p2 ().y () != m_org_edge_pair.first ().p2 ().y ()) {
+      first_p2.set_y (m_edge_pair.first ().p2 ().y ());
+    }
+
+    if (m_edge_pair.second ().p1 ().x () != m_org_edge_pair.second ().p1 ().x ()) {
+      second_p1.set_x (m_edge_pair.second ().p1 ().x ());
+    }
+    if (m_edge_pair.second ().p1 ().y () != m_org_edge_pair.second ().p1 ().y ()) {
+      second_p1.set_y (m_edge_pair.second ().p1 ().y ());
+    }
+    if (m_edge_pair.second ().p2 ().x () != m_org_edge_pair.second ().p2 ().x ()) {
+      second_p2.set_x (m_edge_pair.second ().p2 ().x ());
+    }
+    if (m_edge_pair.second ().p2 ().y () != m_org_edge_pair.second ().p2 ().y ()) {
+      second_p2.set_y (m_edge_pair.second ().p2 ().y ());
+    }
+
+    new_edge_pair = db::EdgePair (db::Edge (first_p1, first_p2), db::Edge (second_p1, second_p2));
+
+  }
+
+  if (new_edge_pair != org_edge_pair) {
+    //  shape changed - replace the old by the new one
+    return shapes.replace (shape, new_edge_pair);
+  } else {
+    //  shape did not change
+    return shape;
+  }
+}
+
+// -------------------------------------------------------------------------
 //  PolygonChangeApplicator implementation
 
 PolygonChangeApplicator::PolygonChangeApplicator (const db::Polygon &poly, const db::Polygon &org_poly)
@@ -907,6 +1034,18 @@ dpoint_from_dpoint (const db::DPoint &dp, double dbu, bool du, const db::DCplxTr
   return (t * (dp * (du ? 1.0 : 1.0 / dbu))) * dbu;
 }
 
+db::DEdge
+dedge_from_dedge (const db::DEdge &dp, double dbu, bool du, const db::DCplxTrans &t)
+{
+  return db::DEdge (dpoint_from_dpoint (dp.p1 (), dbu, du, t), dpoint_from_dpoint (dp.p2 (), dbu, du, t));
+}
+
+db::DEdgePair
+dedge_pair_from_dedge_pair (const db::DEdgePair &dp, double dbu, bool du, const db::DCplxTrans &t)
+{
+  return db::DEdgePair (dedge_from_dedge (dp.first (), dbu, du, t), dedge_from_dedge (dp.second (), dbu, du, t));
+}
+
 db::DVector
 dvector_from_dvector (const db::DVector &dp, double dbu, bool du, const db::DCplxTrans &t)
 {
@@ -917,6 +1056,18 @@ db::Point
 point_from_dpoint (const db::DPoint &dp, double dbu, bool du, const db::VCplxTrans &t)
 {
   return t * (dp * (du ? 1.0 : 1.0 / dbu));
+}
+
+db::Edge
+edge_from_dedge (const db::DEdge &dp, double dbu, bool du, const db::VCplxTrans &t)
+{
+  return db::Edge (point_from_dpoint (dp.p1 (), dbu, du, t), point_from_dpoint (dp.p2 (), dbu, du, t));
+}
+
+db::EdgePair
+edge_pair_from_dedge_pair (const db::DEdgePair &dp, double dbu, bool du, const db::VCplxTrans &t)
+{
+  return db::EdgePair (edge_from_dedge (dp.first (), dbu, du, t), edge_from_dedge (dp.second (), dbu, du, t));
 }
 
 db::DCoord

@@ -416,6 +416,15 @@
   </customwidget>
  </customwidgets>
  <tabstops>
+  <tabstop>layer_cbx</tabstop>
+  <tabstop>first_x1_le</tabstop>
+  <tabstop>first_y1_le</tabstop>
+  <tabstop>first_x2_le</tabstop>
+  <tabstop>first_y2_le</tabstop>
+  <tabstop>second_x1_le</tabstop>
+  <tabstop>second_y1_le</tabstop>
+  <tabstop>second_x2_le</tabstop>
+  <tabstop>second_y2_le</tabstop>
   <tabstop>dbu_cb</tabstop>
   <tabstop>abs_cb</tabstop>
   <tabstop>prop_pb</tabstop>

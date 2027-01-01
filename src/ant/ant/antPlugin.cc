@@ -74,8 +74,6 @@ public:
   }
 };
 
-static PluginDeclaration *sp_instance = 0;
-
 static std::vector<ant::Template> make_standard_templates ()
 {
   std::vector<ant::Template> templates;
@@ -113,23 +111,11 @@ PluginDeclaration::PluginDeclaration ()
   if (lay::Dispatcher::instance ()) {
     lay::Dispatcher::instance ()->set_info (s_ant_info_key, new ant::DispatcherInfo ());
   }
-
-  if (! sp_instance) {
-    sp_instance = this;
-  }
 }
 
 PluginDeclaration::~PluginDeclaration ()
 {
-  if (sp_instance == this) {
-    sp_instance = 0;
-  }
-}
-
-PluginDeclaration *
-PluginDeclaration::instance ()
-{
-  return sp_instance;
+  //  .. nothing yet ..
 }
 
 void 

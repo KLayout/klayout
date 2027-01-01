@@ -450,36 +450,40 @@ static int ruler_mode_multi_segment ()
   return ant::Template::RulerMultiSegment;
 }
 
+static ant::PluginDeclaration *ant_plugin_declaration ()
+{
+  for (tl::Registrar<lay::PluginDeclaration>::iterator cls = tl::Registrar<lay::PluginDeclaration>::begin (); cls != tl::Registrar<lay::PluginDeclaration>::end (); ++cls) {
+    ant::PluginDeclaration *pd = dynamic_cast<ant::PluginDeclaration *> (cls.operator-> ());
+    if (pd) {
+      return pd;
+    }
+  }
+
+  //  No ant plugin found
+  tl_assert (false);
+  return 0;
+}
+
 static void register_annotation_template (const ant::Object &a, const std::string &title, int mode)
 {
   ant::Template t = ant::Template::from_object (a, title, mode);
-
-  if (ant::PluginDeclaration::instance ()) {
-    ant::PluginDeclaration::instance ()->register_annotation_template (t);
-  }
+  ant_plugin_declaration ()->register_annotation_template (t);
 }
 
 static void register_annotation_template2 (lay::LayoutViewBase *view, const ant::Object &a, const std::string &title, int mode)
 {
   ant::Template t = ant::Template::from_object (a, title, mode);
-
-  if (ant::PluginDeclaration::instance ()) {
-    ant::PluginDeclaration::instance ()->register_annotation_template (t, view);
-  }
+  ant_plugin_declaration ()->register_annotation_template (t, view);
 }
 
 static void unregister_annotation_template (const std::string &category)
 {
-  if (ant::PluginDeclaration::instance ()) {
-    ant::PluginDeclaration::instance ()->unregister_annotation_template (category);
-  }
+  ant_plugin_declaration ()->unregister_annotation_template (category);
 }
 
 static void unregister_annotation_template2 (lay::LayoutViewBase *view, const std::string &category)
 {
-  if (ant::PluginDeclaration::instance ()) {
-    ant::PluginDeclaration::instance ()->unregister_annotation_template (category, view);
-  }
+  ant_plugin_declaration ()->unregister_annotation_template (category, view);
 }
 
 //  NOTE: ant::Object is available as "BasicAnnotation" to allow binding for other methods.

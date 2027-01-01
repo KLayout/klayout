@@ -61,8 +61,6 @@ public:
   void register_annotation_template (const ant::Template &t, lay::Plugin *plugin = 0);
   void unregister_annotation_template (const std::string &category, lay::Plugin *plugin = 0);
 
-  static PluginDeclaration *instance ();
-
 private:
   void update_current_template (lay::Dispatcher *dispatcher);
   void update_menu (lay::Dispatcher *dispatcher);

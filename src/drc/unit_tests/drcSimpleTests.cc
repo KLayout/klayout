@@ -1473,6 +1473,16 @@ TEST(48d_drcWithFragments)
   run_test (_this, "48", true);
 }
 
+TEST(48b_issue2603)
+{
+  run_test (_this, "48b", false);
+}
+
+TEST(48bd_issue2603)
+{
+  run_test (_this, "48b", true);
+}
+
 TEST(49_epAngle)
 {
   run_test (_this, "49", false);

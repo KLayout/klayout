@@ -113,11 +113,17 @@ PluginDeclaration::PluginDeclaration ()
   if (lay::Dispatcher::instance ()) {
     lay::Dispatcher::instance ()->set_info (s_ant_info_key, new ant::DispatcherInfo ());
   }
+
+  if (! sp_instance) {
+    sp_instance = this;
+  }
 }
 
 PluginDeclaration::~PluginDeclaration ()
 {
-  sp_instance = 0;
+  if (sp_instance == this) {
+    sp_instance = 0;
+  }
 }
 
 PluginDeclaration *

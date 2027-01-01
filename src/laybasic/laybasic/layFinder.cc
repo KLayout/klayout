@@ -31,15 +31,15 @@ namespace lay
 /** 
  *  @brief A pretty heuristic method to determine the "enclosing distance" of a polygon around a point
  */
-template<class Iter, class Point>
-double poly_dist (Iter edge, const Point &pt)
+template<class Iter, class Point, class Trans>
+double poly_dist (Iter edge, const Point &pt, const Trans &t)
 {
   double distance = std::numeric_limits<double>::max ();
 
   while (! edge.at_end ()) {
     std::pair <bool, Point> ret = (*edge).projected (pt);
     if (ret.first) {
-      double d (ret.second.distance (pt));
+      double d = t.ctrans (ret.second.distance (pt));
       if (d < distance) {
         distance = d;
       }
@@ -47,6 +47,20 @@ double poly_dist (Iter edge, const Point &pt)
     ++edge;
   }
 
+  return distance;
+}
+
+/**
+ *  @brief A pretty heuristic method to determine the "enclosing distance" of an edge around a point
+ */
+template<class Edge, class Point, class Trans>
+double edge_dist (Edge edge, const Point &pt, const Trans &t)
+{
+  double distance = std::numeric_limits<double>::max ();
+  std::pair <bool, Point> ret = edge.projected (pt);
+  if (ret.first) {
+    distance = t.ctrans (ret.second.distance (pt));
+  }
   return distance;
 }
 
@@ -617,7 +631,7 @@ ShapeFinder::visit_cell (const db::Cell &cell, const db::Box &hit_box, const db:
 
             //  test if inside the polygon
             if (! match && any_valid_edge && inside_poly (shape->begin_edge (), point) >= 0) {
-              d = t.ctrans (poly_dist (shape->begin_edge (), point)); 
+              d = poly_dist (shape->begin_edge (), point, t);
               match = true;
             }
 
@@ -652,7 +666,44 @@ ShapeFinder::visit_cell (const db::Cell &cell, const db::Box &hit_box, const db:
 
             //  test if inside the polygon
             if (! match && any_valid_edge && inside_poly (poly.begin_edge (), point) >= 0) {
-              d = t.ctrans (poly_dist (poly.begin_edge (), point));
+              d = poly_dist (poly.begin_edge (), point, t);
+              match = true;
+            }
+
+          } else if (shape->is_edge ()) {
+
+            db::Edge edge = shape->edge ();
+
+            bool any_valid_edge = m_capture_all_shapes;
+            if (viewport_box.empty () || edge.clipped (viewport_box).first) {
+              any_valid_edge = true;
+              test_edge (t, edge, d, match);
+            }
+
+            //  test if inside the polygon
+            if (! match && any_valid_edge) {
+              d = edge_dist (edge, point, t);
+              match = true;
+            }
+
+          } else if (shape->is_edge_pair ()) {
+
+            db::EdgePair ep = shape->edge_pair ();
+
+            bool any_valid_edge = m_capture_all_shapes;
+            if (viewport_box.empty () || ep.first ().clipped (viewport_box).first) {
+              any_valid_edge = true;
+              test_edge (t, ep.first (), d, match);
+            }
+            if (viewport_box.empty () || ep.second ().clipped (viewport_box).first) {
+              any_valid_edge = true;
+              test_edge (t, ep.second (), d, match);
+            }
+
+            //  test if inside the polygon formed by the edge pair
+            auto poly = ep.to_polygon (0);
+            if (! match && any_valid_edge && inside_poly (poly.begin_edge (), point) >= 0) {
+              d = std::min (edge_dist (ep.first (), point, t), edge_dist (ep.second (), point, t));
               match = true;
             }
 
@@ -684,7 +735,7 @@ ShapeFinder::visit_cell (const db::Cell &cell, const db::Box &hit_box, const db:
               }
 
               if (! match && any_valid_edge && box.contains (hit_box.center ())) {
-                d = t.ctrans (poly_dist (poly.begin_edge (), point));
+                d = poly_dist (poly.begin_edge (), point, t);
                 match = true;
               }
 
@@ -996,7 +1047,7 @@ InstFinder::visit_cell (const db::Cell &cell, const db::Box &search_box, const d
               }
 
               if (! match && any_valid_edge && db::inside_poly (poly.begin_edge (), search_box.center ())) {
-                d = t.ctrans (poly_dist (poly.begin_edge (), search_box.center ()));
+                d = poly_dist (poly.begin_edge (), search_box.center (), t);
                 match = true;
               }
 

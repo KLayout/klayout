@@ -615,6 +615,10 @@ module DRC
       DRCOutputMode::new(:edge_pairs)
     end
     
+    def as_polygons
+      DRCOutputMode::new(:polygons)
+    end
+    
     def area_only(r)
       self._context("area_only") do
         DRCAreaAndPerimeter::new(r, 1.0, 0.0)
@@ -3391,7 +3395,10 @@ CODE
         channel = @def_output
       end
 
-      args = args.select { |a| !a.is_a?(OutputChannel) }
+      epm = args.find { |a| a.is_a?(DRCOutputMode) }
+      ep_output_mode = epm ? epm.value : :polygons
+
+      args = args.select { |a| !a.is_a?(OutputChannel) && !a.is_a?(DRCOutputMode) }
 
       if channel.rdb
         
@@ -3482,7 +3489,15 @@ CODE
 
           # insert the data into the output layer
           if data.is_a?(RBA::EdgePairs)
-            data.insert_into_as_polygons(output, output_cell.cell_index, tmp, 1)
+            if ep_output_mode == :polygons
+              data.insert_into_as_polygons(output, output_cell.cell_index, tmp, 1)
+            elsif ep_output_mode == :edges
+              data.edges.insert_into(output, output_cell.cell_index, tmp)
+            elsif ep_output_mode == :edge_pairs
+              data.insert_into(output, output_cell.cell_index, tmp)
+            else
+              raise("Invalid edge pair output mode #{ep_output_mode} (use 'as_polygons', 'as_edges' or 'as_edge_pairs')")
+            end
           else
             data.insert_into(output, output_cell.cell_index, tmp)
           end

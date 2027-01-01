@@ -5746,6 +5746,21 @@ CODE
     # check2.output("Check 2", second_report)
     # check3.output("Check 3")
     # @/code
+    #
+    # Edge pairs are a common layer type for which there is no equivalence in 
+    # most layout formats such as GDS2. You can specify how edge pairs are written
+    # to layouts using the following forms:
+    #
+    # @code
+    # check.output(1, 0, as_polygons)    # send edge pairs to layer 1/0 as polygons (the default)
+    # check.output(1, 0, as_edges)       # send edge pairs to layer 1/0 as two edges
+    # check.output(1, 0, as_edge_pairs)  # send edge pairs to layer 1/0 as edge pairs
+    # @/code
+    #
+    # "as_polygons" is the default. "as_edge_pairs" makes sense only for formats supporting
+    # edge pairs (such as LStream) or when using the layout object internally. The edge pair
+    # mode specification is ignored for report database output or for layers which are not
+    # edge pair layers.
     
     def output(*args)
       @engine._context("output") do

@@ -1284,7 +1284,7 @@ TEST(24_enclosing)
   db::compare_layouts (_this, layout, au, db::NoNormalization);
 }
 
-static void run_test (tl::TestBase *_this, const std::string &number, bool deep, bool oasis = false)
+static void run_test2 (tl::TestBase *_this, const std::string &number, bool deep, const std::string &format)
 {
   std::string force_gc = "true";
 
@@ -1292,12 +1292,12 @@ static void run_test (tl::TestBase *_this, const std::string &number, bool deep,
   rs += "/drc/drcSimpleTests_" + number + ".drc";
 
   std::string input = tl::testdata ();
-  input += "/drc/drcSimpleTests_" + number + "." + (oasis ? "oas" : "gds");
+  input += "/drc/drcSimpleTests_" + number + "." + format;
 
   std::string au = tl::testdata ();
-  au += "/drc/drcSimpleTests_au" + number + std::string (deep ? "d" : "") + "." + (oasis ? "oas" : "gds");
+  au += "/drc/drcSimpleTests_au" + number + std::string (deep ? "d" : "") + "." + format;
 
-  std::string output = _this->tmp_file (oasis ? "tmp.oas" : "tmp.gds");
+  std::string output = _this->tmp_file ("tmp." + format);
 
   {
     //  Set some variables
@@ -1326,6 +1326,11 @@ static void run_test (tl::TestBase *_this, const std::string &number, bool deep,
   }
 
   db::compare_layouts (_this, layout, au, db::NoNormalization);
+}
+
+static void run_test (tl::TestBase *_this, const std::string &number, bool deep, bool oasis = false)
+{
+  run_test2 (_this, number, deep, std::string (oasis ? "oas" : "gds"));
 }
 
 TEST(25_spaceWithOptions)
@@ -2186,4 +2191,15 @@ TEST(155)
 TEST(155d)
 {
   run_test (_this, "155", true, true /*oasis*/);
+}
+
+// edge pair output modes
+TEST(160)
+{
+  run_test2 (_this, "160", false, "lstr");
+}
+
+TEST(160d)
+{
+  run_test2 (_this, "160", true, "lstr");
 }

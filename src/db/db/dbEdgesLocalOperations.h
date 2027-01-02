@@ -71,9 +71,7 @@ public:
   virtual void do_compute_local (db::Layout *layout, db::Cell *cell, const shape_interactions<db::Edge, db::PolygonRef> &interactions, std::vector<std::unordered_set<db::Edge> > &result, const db::LocalProcessorBase *proc) const;
   virtual OnEmptyIntruderHint on_empty_intruder_hint () const;
   virtual std::string description () const;
-
-  //  edge interaction distance is 1 to force overlap between edges and edge/boxes
-  virtual db::Coord dist () const { return m_include_borders ? 1 : 0; }
+  virtual db::Coord dist () const;
 
 private:
   db::EdgePolygonOp::mode_t m_op;

@@ -31,6 +31,9 @@
 #include <QLabel>
 #include <QTimer>
 
+#include <map>
+#include <string>
+
 namespace lay
 {
 

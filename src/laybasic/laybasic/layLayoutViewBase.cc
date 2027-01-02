@@ -485,7 +485,7 @@ LayoutViewBase::update_action_states (lay::LayoutViewBase *view, lay::AbstractMe
 
       Action *undo_action = menu->action ("edit_menu.undo");
 
-      std::string undo_txt (tl::to_string (QObject::tr ("&Undo")));
+      std::string undo_txt (tl::to_string (tr ("&Undo")));
       bool undo_enable = false;
       if (view && manager && manager->available_undo ().first) {
         undo_txt += " - " + manager->available_undo ().second;
@@ -505,7 +505,7 @@ LayoutViewBase::update_action_states (lay::LayoutViewBase *view, lay::AbstractMe
 
       Action *redo_action = menu->action ("edit_menu.redo");
 
-      std::string redo_txt (tl::to_string (QObject::tr ("&Redo")));
+      std::string redo_txt (tl::to_string (tr ("&Redo")));
       bool redo_enable = false;
       if (view && manager && manager->available_redo ().first) {
         redo_txt += " - " + manager->available_redo ().second;
@@ -1861,8 +1861,8 @@ LayoutViewBase::icon_for_layer (const LayerPropertiesConstIterator &iter, unsign
   double dpr_drawing = canvas () ? 1.0 / canvas ()->resolution () : 1.0;
   unsigned int oversampling = canvas () ? canvas ()->oversampling () : 1;
 
-  h = std::max ((unsigned int) 16, h) * oversampling * dpr + 0.5;
-  w = std::max ((unsigned int) 16, w) * oversampling * dpr + 0.5;
+  h = (unsigned int) (std::max ((unsigned int) 16, h) * oversampling * dpr + 0.5);
+  w = (unsigned int) (std::max ((unsigned int) 16, w) * oversampling * dpr + 0.5);
 
   tl::color_t def_color   = 0x808080;
   tl::color_t fill_color  = iter->has_fill_color (true)  ? iter->eff_fill_color (true)  : def_color;
@@ -1919,7 +1919,7 @@ LayoutViewBase::icon_for_layer (const LayerPropertiesConstIterator &iter, unsign
     //  default line width is 0 for parents and 1 for leafs
     lw = iter->has_children () ? 0 : 1;
   }
-  lw = lw * dpr_drawing + 0.5;
+  lw = int (lw * dpr_drawing + 0.5);
 
   int p0 = lw / 2;
   p0 = std::max (0, std::min (int (w / 4 - 1), p0));

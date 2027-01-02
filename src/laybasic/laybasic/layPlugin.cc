@@ -103,6 +103,21 @@ PluginDeclaration::menu_symbols ()
   return symbols;
 }
 
+//  NOTE: this is a hack - see description of PluginDeclaration::set_current_dispatcher
+static lay::Dispatcher *sp_current_dispatcher = 0;
+
+void
+PluginDeclaration::set_current_dispatcher (lay::Dispatcher *dispatcher)
+{
+  sp_current_dispatcher = dispatcher;
+}
+
+lay::Dispatcher *
+PluginDeclaration::current_dispatcher ()
+{
+  return sp_current_dispatcher ? sp_current_dispatcher : lay::Dispatcher::instance ();
+}
+
 namespace {
 
 class GenericMenuAction
@@ -202,9 +217,14 @@ PluginDeclaration::init_menu (lay::Dispatcher *dispatcher)
       //  the copy. This is important for "next/prev_display_state" as the first registry is @toolbar
       //  (which is not accessible by Setup menu) and the second one is "zoom_menu" which should be
       //  the primary one. For later, we may want to make this configurable (move/leave primary flag).
-      menu.find_item_exact (m->copy_from)->set_primary (false);
 
-      menu.insert_item (m->insert_pos, m->menu_name, menu.action (m->copy_from));
+      auto *item = menu.find_item_exact (m->copy_from);
+
+      if (! item) {
+        tl::warn << tl::to_string (tr ("Unable to find menu alias: ")) << m->copy_from;
+      } else {
+        menu.insert_item (m->insert_pos, m->menu_name, item->action ());
+      }
 
     } else if (m->separator) {
 
@@ -296,7 +316,24 @@ PluginDeclaration::remove_menu_items (Dispatcher *dispatcher)
   m_menu_actions.clear ();
 }
 
-void 
+void
+PluginDeclaration::menu_select_mode (lay::AbstractMenu *menu, int mode)
+{
+  if (! menu) {
+    return;
+  }
+
+  //  Update the actions by checking the one that is selected programmatically. Use the toolbar menu for reference.
+  std::vector<std::string> items = menu->items ("@toolbar");
+  for (std::vector<std::string>::const_iterator i = items.begin (); i != items.end (); ++i) {
+    Action *a = menu->action (*i);
+    if (a->is_checkable()) {
+      a->set_checked (a->is_for_mode (mode));
+    }
+  }
+}
+
+void
 PluginDeclaration::set_editable_enabled (bool f)
 {
   if (f != m_editable_enabled) {
@@ -433,7 +470,7 @@ Plugin::config_setup ()
   do_config_end ();
 }
   
-void 
+void
 Plugin::config_set (const std::string &name, const char *value)
 {
   config_set (name, std::string (value));
@@ -454,6 +491,12 @@ Plugin::config_set (const std::string &name, const std::string &value)
     m_repository.insert (std::make_pair (name, value));
   } 
 
+  config_set_always (name, value);
+}
+
+void
+Plugin::config_set_always (const std::string &name, const std::string &value)
+{
   //  look for plugins that receive that configuration statically if the root is addressed
   if (! mp_parent && ! m_standalone) {
     for (tl::Registrar<lay::PluginDeclaration>::iterator cls = tl::Registrar<lay::PluginDeclaration>::begin (); cls != tl::Registrar<lay::PluginDeclaration>::end (); ++cls) {
@@ -476,6 +519,8 @@ Plugin::config_set (const std::string &name, const std::string &value)
 void 
 Plugin::config_end ()
 {
+  dm_finalize_config.cancel ();
+
   //  finish static configurations for plugins if the root is addressed
   if (! mp_parent && ! m_standalone) {
     for (tl::Registrar<lay::PluginDeclaration>::iterator cls = tl::Registrar<lay::PluginDeclaration>::begin (); cls != tl::Registrar<lay::PluginDeclaration>::end (); ++cls) {
@@ -527,6 +572,16 @@ Plugin::get_config_names (std::vector<std::string> &names) const
   }
 }
 
+void
+Plugin::tick ()
+{
+  for (tl::weak_collection<Plugin>::iterator c = m_children.begin (); c != m_children.end (); ++c) {
+    c->tick ();
+  }
+
+  dm_finalize_config.execute_if_needed ();
+}
+
 Dispatcher *
 Plugin::dispatcher ()
 {
@@ -538,15 +593,23 @@ Plugin::dispatcher ()
   return dynamic_cast<Dispatcher *> (p);
 }
 
+void
+Plugin::set_plugin_parent (lay::Plugin *parent)
+{
+  mp_parent = parent;
+}
+
 void 
 Plugin::do_config_setup (Plugin *target)
 {
   if (mp_parent) {
     mp_parent->do_config_setup (target);
-  } 
-  //  local configurations override the parent's configuration, i.e. are applied after the parents settings
-  for (std::map<std::string, std::string>::const_iterator p = m_repository.begin (); p != m_repository.end (); ++p) {
-    target->do_config_set (p->first, p->second, false);
+  }
+  if (target != this) {
+    //  local configurations override the parent's configuration, i.e. are applied after the parents settings
+    for (std::map<std::string, std::string>::const_iterator p = m_repository.begin (); p != m_repository.end (); ++p) {
+      target->do_config_set (p->first, p->second, false);
+    }
   }
 }
 

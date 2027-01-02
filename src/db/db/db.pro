@@ -185,6 +185,7 @@ SOURCES = \
   dbFlatEdgePairs.cc \
   dbOriginalLayerEdgePairs.cc \
   dbEdgePairsDelegate.cc \
+  dbDatabaseUnitCollector.cc \
   dbDeepShapeStore.cc \
   dbHierarchyBuilder.cc \
   dbLocalOperation.cc \
@@ -393,6 +394,7 @@ HEADERS = \
   dbFlatEdgePairs.h \
   dbOriginalLayerEdgePairs.h \
   dbEdgePairsDelegate.h \
+  dbDatabaseUnitCollector.h \
   dbDeepShapeStore.h \
   dbHierarchyBuilder.h \
   dbLocalOperation.h \

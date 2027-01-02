@@ -440,6 +440,11 @@ public:
   }
   
   /**
+   *  @brief Converts a template to a string
+   */
+  std::string to_string () const;
+
+  /**
    *  @brief Get a list of templates from a string
    */
   static std::vector<Template> from_string (const std::string &s);

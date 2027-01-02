@@ -1051,6 +1051,332 @@ PointPropertiesPage::changed ()
 }
 
 // -------------------------------------------------------------------------
+//  EdgePropertiesPage implementation
+
+EdgePropertiesPage::EdgePropertiesPage (edt::Service *service, db::Manager *manager, QWidget *parent)
+  : ShapePropertiesPage (tl::to_string (tr ("Edges")), service, manager, parent),
+    m_dbu (1.0)
+{
+  setupUi (this);
+  setup ();
+
+  if (! readonly ()) {
+
+    connect (x1_le, SIGNAL (editingFinished ()), this, SLOT (changed ()));
+    connect (y1_le, SIGNAL (editingFinished ()), this, SLOT (changed ()));
+    connect (x2_le, SIGNAL (editingFinished ()), this, SLOT (changed ()));
+    connect (y2_le, SIGNAL (editingFinished ()), this, SLOT (changed ()));
+
+  } else {
+
+    x1_le->setReadOnly (true);
+    y1_le->setReadOnly (true);
+    x2_le->setReadOnly (true);
+    y2_le->setReadOnly (true);
+
+  }
+
+  connect (inst_pb, SIGNAL (clicked ()), this, SLOT (show_inst ()));
+  connect (prop_pb, SIGNAL (clicked ()), this, SLOT (show_props ()));
+}
+
+std::string
+EdgePropertiesPage::description (size_t entry) const
+{
+  const db::Shape &sh = shape (entry);
+  db::CplxTrans dbu_trans (dbu (entry));
+  return ShapePropertiesPage::description (entry) + " - " + tl::sprintf (tl::to_string (tr ("Edge%s")), (dbu_trans * sh.edge ()).to_string ());
+}
+
+void
+EdgePropertiesPage::do_update (const db::Shape &shape, double dbu)
+{
+  m_dbu = dbu;
+
+  db::Edge edge;
+  shape.edge (edge);
+  set_edge (edge);
+}
+
+ChangeApplicator *
+EdgePropertiesPage::create_applicator (db::Shapes & /*shapes*/, const db::Shape &shape, double dbu)
+{
+  m_dbu = dbu;
+
+  db::Edge edge = get_edge ();
+
+  db::Edge org_edge;
+  shape.edge (org_edge);
+
+  if (edge != org_edge) {
+    return new EdgeChangeApplicator (edge, org_edge);
+  } else {
+    return 0;
+  }
+}
+
+db::Edge
+EdgePropertiesPage::get_edge () const
+{
+  bool has_error = false;
+  double x1 = 0.0, y1 = 0.0;
+  double x2 = 0.0, y2 = 0.0;
+
+  try {
+    tl::from_string_ext (tl::to_string (x1_le->text ()), x1);
+    lay::indicate_error (x1_le, (tl::Exception *) 0);
+  } catch (tl::Exception &ex) {
+    lay::indicate_error (x1_le, &ex);
+    has_error = true;
+  }
+
+  try {
+    tl::from_string_ext (tl::to_string (y1_le->text ()), y1);
+    lay::indicate_error (y1_le, (tl::Exception *) 0);
+  } catch (tl::Exception &ex) {
+    lay::indicate_error (y1_le, &ex);
+    has_error = true;
+  }
+
+  try {
+    tl::from_string_ext (tl::to_string (x2_le->text ()), x2);
+    lay::indicate_error (x2_le, (tl::Exception *) 0);
+  } catch (tl::Exception &ex) {
+    lay::indicate_error (x2_le, &ex);
+    has_error = true;
+  }
+
+  try {
+    tl::from_string_ext (tl::to_string (y2_le->text ()), y2);
+    lay::indicate_error (y2_le, (tl::Exception *) 0);
+  } catch (tl::Exception &ex) {
+    lay::indicate_error (y2_le, &ex);
+    has_error = true;
+  }
+
+  if (has_error) {
+    throw tl::Exception (tl::to_string (tr ("Invalid values - see highlighted entry boxes")));
+  }
+
+  db::VCplxTrans t = db::VCplxTrans (trans ().inverted ());
+  bool du = dbu_units ();
+
+  return edge_from_dedge (db::DEdge (db::DPoint (x1, y1), db::DPoint (x2, y2)), m_dbu, du, t);
+}
+
+void
+EdgePropertiesPage::set_edge (const db::Edge &e)
+{
+  db::CplxTrans t = db::CplxTrans (trans ());
+  db::DEdge edge = db::DEdge (t * e);
+
+  bool du = dbu_units ();
+
+  x1_le->setText (tl::to_qstring (coord_to_string (edge.p1 ().x (), m_dbu, du)));
+  y1_le->setText (tl::to_qstring (coord_to_string (edge.p1 ().y (), m_dbu, du)));
+  x2_le->setText (tl::to_qstring (coord_to_string (edge.p2 ().x (), m_dbu, du)));
+  y2_le->setText (tl::to_qstring (coord_to_string (edge.p2 ().y (), m_dbu, du)));
+}
+
+void
+EdgePropertiesPage::changed ()
+{
+  try {
+    set_edge (get_edge ());
+  } catch (...) {
+  }
+
+  emit edited ();
+}
+
+// -------------------------------------------------------------------------
+//  EdgePairPropertiesPage implementation
+
+EdgePairPropertiesPage::EdgePairPropertiesPage (edt::Service *service, db::Manager *manager, QWidget *parent)
+  : ShapePropertiesPage (tl::to_string (tr ("EdgePairs")), service, manager, parent),
+    m_dbu (1.0)
+{
+  setupUi (this);
+  setup ();
+
+  if (! readonly ()) {
+
+    connect (first_x1_le, SIGNAL (editingFinished ()), this, SLOT (changed ()));
+    connect (first_y1_le, SIGNAL (editingFinished ()), this, SLOT (changed ()));
+    connect (first_x2_le, SIGNAL (editingFinished ()), this, SLOT (changed ()));
+    connect (first_y2_le, SIGNAL (editingFinished ()), this, SLOT (changed ()));
+    connect (second_x1_le, SIGNAL (editingFinished ()), this, SLOT (changed ()));
+    connect (second_y1_le, SIGNAL (editingFinished ()), this, SLOT (changed ()));
+    connect (second_x2_le, SIGNAL (editingFinished ()), this, SLOT (changed ()));
+    connect (second_y2_le, SIGNAL (editingFinished ()), this, SLOT (changed ()));
+
+  } else {
+
+    first_x1_le->setReadOnly (true);
+    first_y1_le->setReadOnly (true);
+    first_x2_le->setReadOnly (true);
+    first_y2_le->setReadOnly (true);
+    second_x1_le->setReadOnly (true);
+    second_y1_le->setReadOnly (true);
+    second_x2_le->setReadOnly (true);
+    second_y2_le->setReadOnly (true);
+
+  }
+
+  connect (inst_pb, SIGNAL (clicked ()), this, SLOT (show_inst ()));
+  connect (prop_pb, SIGNAL (clicked ()), this, SLOT (show_props ()));
+}
+
+std::string
+EdgePairPropertiesPage::description (size_t entry) const
+{
+  const db::Shape &sh = shape (entry);
+  db::CplxTrans dbu_trans (dbu (entry));
+  return ShapePropertiesPage::description (entry) + " - " + tl::sprintf (tl::to_string (tr ("EdgePair%s")), (dbu_trans * sh.edge_pair ()).to_string ());
+}
+
+void
+EdgePairPropertiesPage::do_update (const db::Shape &shape, double dbu)
+{
+  m_dbu = dbu;
+
+  db::EdgePair edge_pair;
+  shape.edge_pair (edge_pair);
+  set_edge_pair (edge_pair);
+}
+
+ChangeApplicator *
+EdgePairPropertiesPage::create_applicator (db::Shapes & /*shapes*/, const db::Shape &shape, double dbu)
+{
+  m_dbu = dbu;
+
+  db::EdgePair edge_pair = get_edge_pair ();
+
+  db::EdgePair org_edge_pair;
+  shape.edge_pair (org_edge_pair);
+
+  if (edge_pair != org_edge_pair) {
+    return new EdgePairChangeApplicator (edge_pair, org_edge_pair);
+  } else {
+    return 0;
+  }
+}
+
+db::EdgePair
+EdgePairPropertiesPage::get_edge_pair () const
+{
+  bool has_error = false;
+  double first_x1 = 0.0, first_y1 = 0.0;
+  double first_x2 = 0.0, first_y2 = 0.0;
+  double second_x1 = 0.0, second_y1 = 0.0;
+  double second_x2 = 0.0, second_y2 = 0.0;
+
+  try {
+    tl::from_string_ext (tl::to_string (first_x1_le->text ()), first_x1);
+    lay::indicate_error (first_x1_le, (tl::Exception *) 0);
+  } catch (tl::Exception &ex) {
+    lay::indicate_error (first_x1_le, &ex);
+    has_error = true;
+  }
+
+  try {
+    tl::from_string_ext (tl::to_string (first_y1_le->text ()), first_y1);
+    lay::indicate_error (first_y1_le, (tl::Exception *) 0);
+  } catch (tl::Exception &ex) {
+    lay::indicate_error (first_y1_le, &ex);
+    has_error = true;
+  }
+
+  try {
+    tl::from_string_ext (tl::to_string (first_x2_le->text ()), first_x2);
+    lay::indicate_error (first_x2_le, (tl::Exception *) 0);
+  } catch (tl::Exception &ex) {
+    lay::indicate_error (first_x2_le, &ex);
+    has_error = true;
+  }
+
+  try {
+    tl::from_string_ext (tl::to_string (first_y2_le->text ()), first_y2);
+    lay::indicate_error (first_y2_le, (tl::Exception *) 0);
+  } catch (tl::Exception &ex) {
+    lay::indicate_error (first_y2_le, &ex);
+    has_error = true;
+  }
+
+  try {
+    tl::from_string_ext (tl::to_string (second_x1_le->text ()), second_x1);
+    lay::indicate_error (second_x1_le, (tl::Exception *) 0);
+  } catch (tl::Exception &ex) {
+    lay::indicate_error (second_x1_le, &ex);
+    has_error = true;
+  }
+
+  try {
+    tl::from_string_ext (tl::to_string (second_y1_le->text ()), second_y1);
+    lay::indicate_error (second_y1_le, (tl::Exception *) 0);
+  } catch (tl::Exception &ex) {
+    lay::indicate_error (second_y1_le, &ex);
+    has_error = true;
+  }
+
+  try {
+    tl::from_string_ext (tl::to_string (second_x2_le->text ()), second_x2);
+    lay::indicate_error (second_x2_le, (tl::Exception *) 0);
+  } catch (tl::Exception &ex) {
+    lay::indicate_error (second_x2_le, &ex);
+    has_error = true;
+  }
+
+  try {
+    tl::from_string_ext (tl::to_string (second_y2_le->text ()), second_y2);
+    lay::indicate_error (second_y2_le, (tl::Exception *) 0);
+  } catch (tl::Exception &ex) {
+    lay::indicate_error (second_y2_le, &ex);
+    has_error = true;
+  }
+
+  if (has_error) {
+    throw tl::Exception (tl::to_string (tr ("Invalid values - see highlighted entry boxes")));
+  }
+
+  db::VCplxTrans t = db::VCplxTrans (trans ().inverted ());
+  bool du = dbu_units ();
+
+  db::DEdge first (db::DPoint (first_x1, first_y1), db::DPoint (first_x2, first_y2));
+  db::DEdge second (db::DPoint (second_x1, second_y1), db::DPoint (second_x2, second_y2));
+  return edge_pair_from_dedge_pair (db::DEdgePair (first, second), m_dbu, du, t);
+}
+
+void
+EdgePairPropertiesPage::set_edge_pair (const db::EdgePair &ep)
+{
+  db::CplxTrans t = db::CplxTrans (trans ());
+  db::DEdgePair edge_pair = db::DEdgePair (t * ep);
+
+  bool du = dbu_units ();
+
+  first_x1_le->setText (tl::to_qstring (coord_to_string (edge_pair.first ().p1 ().x (), m_dbu, du)));
+  first_y1_le->setText (tl::to_qstring (coord_to_string (edge_pair.first ().p1 ().y (), m_dbu, du)));
+  first_x2_le->setText (tl::to_qstring (coord_to_string (edge_pair.first ().p2 ().x (), m_dbu, du)));
+  first_y2_le->setText (tl::to_qstring (coord_to_string (edge_pair.first ().p2 ().y (), m_dbu, du)));
+  second_x1_le->setText (tl::to_qstring (coord_to_string (edge_pair.second ().p1 ().x (), m_dbu, du)));
+  second_y1_le->setText (tl::to_qstring (coord_to_string (edge_pair.second ().p1 ().y (), m_dbu, du)));
+  second_x2_le->setText (tl::to_qstring (coord_to_string (edge_pair.second ().p2 ().x (), m_dbu, du)));
+  second_y2_le->setText (tl::to_qstring (coord_to_string (edge_pair.second ().p2 ().y (), m_dbu, du)));
+}
+
+void
+EdgePairPropertiesPage::changed ()
+{
+  try {
+    set_edge_pair (get_edge_pair ());
+  } catch (...) {
+  }
+
+  emit edited ();
+}
+
+// -------------------------------------------------------------------------
 //  TextPropertiesPage implementation
 
 TextPropertiesPage::TextPropertiesPage (edt::Service *service, db::Manager *manager, QWidget *parent)

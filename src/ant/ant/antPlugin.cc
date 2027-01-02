@@ -44,7 +44,35 @@
 namespace ant
 {
 
-static PluginDeclaration *sp_instance = 0;
+static const std::string s_ant_info_key ("ant:info");
+
+class DispatcherInfo
+  : public lay::DispatcherInfo
+{
+public:
+  DispatcherInfo ()
+    : lay::DispatcherInfo (),
+      current_template (0),
+      current_template_updated (true),
+      templates_updated (true)
+  { }
+
+  std::vector<ant::Template> templates;
+  int current_template;
+  tl::weak_collection<lay::ConfigureAction> actions;
+  bool current_template_updated;
+  bool templates_updated;
+
+  static ant::DispatcherInfo *get (lay::Dispatcher *dispatcher)
+  {
+    ant::DispatcherInfo *info = dynamic_cast<ant::DispatcherInfo *> (dispatcher->info (s_ant_info_key));
+    if (! info) {
+      info = new ant::DispatcherInfo ();
+      dispatcher->set_info (s_ant_info_key, info);
+    }
+    return info;
+  }
+};
 
 static std::vector<ant::Template> make_standard_templates ()
 {
@@ -79,21 +107,15 @@ static std::vector<ant::Template> make_standard_templates ()
 }
 
 PluginDeclaration::PluginDeclaration ()
-  : m_current_template (0), 
-    m_current_template_updated (true), m_templates_updated (true)
 {
-  sp_instance = this;
+  if (lay::Dispatcher::instance ()) {
+    lay::Dispatcher::instance ()->set_info (s_ant_info_key, new ant::DispatcherInfo ());
+  }
 }
 
 PluginDeclaration::~PluginDeclaration ()
 {
-  sp_instance = 0;
-}
-
-PluginDeclaration *
-PluginDeclaration::instance ()
-{
-  return sp_instance;
+  //  .. nothing yet ..
 }
 
 void 
@@ -183,19 +205,29 @@ PluginDeclaration::configure (const std::string &name, const std::string &value)
 {
   if (name == cfg_ruler_templates) {
 
-    m_templates = ant::Template::from_string (value);
-    m_templates_updated = true;
+    lay::Dispatcher *dispatcher = lay::PluginDeclaration::current_dispatcher ();   //  TODO: should be passed as parameter of configure
+    if (dispatcher) {
+      ant::DispatcherInfo *info = ant::DispatcherInfo::get (dispatcher);
+      info->templates = ant::Template::from_string (value);
+      info->templates_updated = true;
+    }
 
   } else if (name == cfg_current_ruler_template) {
     
-    int n = 0;
-    tl::from_string (value, n);
-    
-    if (n != m_current_template) {
-      m_current_template = n;
-      m_current_template_updated = true;
+    lay::Dispatcher *dispatcher = lay::PluginDeclaration::current_dispatcher ();   //  TODO: should be passed as parameter of configure
+    if (dispatcher) {
+
+      int n = 0;
+      tl::from_string (value, n);
+
+      ant::DispatcherInfo *info = ant::DispatcherInfo::get (dispatcher);
+      if (n != info->current_template) {
+        info->current_template = n;
+        info->current_template_updated = true;
+      }
+
     }
-    
+
   }
   return false;
 }
@@ -203,25 +235,37 @@ PluginDeclaration::configure (const std::string &name, const std::string &value)
 void 
 PluginDeclaration::config_finalize ()
 {
-  if (m_templates_updated) {
+  lay::Dispatcher *dispatcher = lay::PluginDeclaration::current_dispatcher ();   //  TODO: should be passed as parameter of config_finalize
+  if (! dispatcher) {
+    return;
+  }
 
-    update_menu ();
+  ant::DispatcherInfo *info = ant::DispatcherInfo::get (dispatcher);
+  if (info->templates_updated) {
 
-  } else if (m_current_template_updated) {
+    update_menu (dispatcher);
 
-    update_current_template ();
+  } else if (info->current_template_updated) {
+
+    update_current_template (dispatcher);
 
   }
 }
 
 void 
-PluginDeclaration::initialized (lay::Dispatcher *root)
+PluginDeclaration::initialized (lay::Dispatcher *dispatcher)
 {
+  if (! dispatcher) {
+    return;
+  }
+
+  ant::DispatcherInfo *info = ant::DispatcherInfo::get (dispatcher);
+
   //  Check if we already have templates (initial setup)
   //  NOTE: this is not done by using a default value for the configuration item but dynamically.
   //  This provides a migration path from earlier versions (not having templates) to recent ones.
   std::map<std::string, const ant::Template *> cat_names;
-  for (auto i = m_templates.begin (); i != m_templates.end (); ++i) {
+  for (auto i = info->templates.begin (); i != info->templates.end (); ++i) {
     if (i->category ().find ("_") == 0) {
       cat_names.insert (std::make_pair (i->category (), i.operator-> ()));
     }
@@ -242,13 +286,13 @@ PluginDeclaration::initialized (lay::Dispatcher *root)
     if (tl::verbosity () >= 20) {
       tl::info << "Resetting annotation templates";
     }
-    root->config_set (cfg_ruler_templates, ant::TemplatesConverter ().to_string (make_standard_templates ()));
-    root->config_end ();
+    dispatcher->config_set (cfg_ruler_templates, ant::TemplatesConverter ().to_string (make_standard_templates ()));
+    dispatcher->config_end ();
 
   } else if (any_missing) {
 
     //  some standard templates are missing - add them now (migration path for later versions)
-    decltype (m_templates) new_templates;
+    decltype (info->templates) new_templates;
     for (auto t = std_templates.begin (); t != std_templates.end (); ++t) {
       if (! t->category ().empty ()) {
         auto tt = cat_names.find (t->category ());
@@ -262,7 +306,7 @@ PluginDeclaration::initialized (lay::Dispatcher *root)
         }
       }
     }
-    for (auto i = m_templates.begin (); i != m_templates.end (); ++i) {
+    for (auto i = info->templates.begin (); i != info->templates.end (); ++i) {
       if (i->category ().empty ()) {
         new_templates.push_back (*i);
       }
@@ -273,139 +317,165 @@ PluginDeclaration::initialized (lay::Dispatcher *root)
       i->version (ant::Template::current_version ());
     }
 
-    root->config_set (cfg_ruler_templates, ant::TemplatesConverter ().to_string (new_templates));
-    root->config_end ();
+    dispatcher->config_set (cfg_ruler_templates, ant::TemplatesConverter ().to_string (new_templates));
+    dispatcher->config_end ();
 
   }
 }
 
 void 
-PluginDeclaration::uninitialize (lay::Dispatcher *)
+PluginDeclaration::uninitialize (lay::Dispatcher *dispatcher)
 {
-  m_actions.clear ();
+  if (dispatcher) {
+    dispatcher->remove_info (s_ant_info_key);
+  }
 }
 
 void 
-PluginDeclaration::update_current_template ()
+PluginDeclaration::update_current_template (lay::Dispatcher *dispatcher)
 {
-  lay::Dispatcher *mp = lay::Dispatcher::instance ();
-  if (! mp || ! mp->has_ui ()) {
+  if (! dispatcher || ! dispatcher->has_ui ()) {
     return;
   }
 
-  std::vector<std::string> menu_entries = mp->menu ()->group ("ruler_mode_group");
+  ant::DispatcherInfo *info = ant::DispatcherInfo::get (dispatcher);
+
+  std::vector<std::string> menu_entries = dispatcher->menu ()->group ("ruler_mode_group");
   for (std::vector<std::string>::const_iterator m = menu_entries.begin (); m != menu_entries.end (); ++m) {
-    lay::Action *action = mp->menu ()->action (*m);
-    if (m_current_template >= 0 && m_current_template < int (m_templates.size ())) {
-      action->set_title (m_templates [m_current_template].title ());
+    lay::Action *action = dispatcher->menu ()->action (*m);
+    if (info->current_template >= 0 && info->current_template < int (info->templates.size ())) {
+      action->set_title (info->templates [info->current_template].title ());
     } else {
       action->set_title (std::string ());
     }
   }
 
-  if (m_templates.size () > 1) {
-    tl::weak_collection<lay::ConfigureAction>::iterator it = m_actions.begin ();
+  if (info->templates.size () > 1) {
+    auto it = info->actions.begin ();
     int index = 0;
-    for (std::vector<Template>::const_iterator tt = m_templates.begin (); tt != m_templates.end () && it != m_actions.end (); ++tt, ++it, ++index) {
-      if (it.operator -> ()) {
-        it->set_checked (index == m_current_template);
-      }
+    for (std::vector<Template>::const_iterator tt = info->templates.begin (); tt != info->templates.end () && it != info->actions.end (); ++tt, ++it, ++index) {
+      it->set_checked (index == info->current_template);
     }
   }
 
-  m_current_template_updated = false;
+  info->current_template_updated = false;
 }
 
 void 
-PluginDeclaration::update_menu ()
+PluginDeclaration::update_menu (lay::Dispatcher *dispatcher)
 {
-  lay::Dispatcher *mp = lay::Dispatcher::instance ();
-  if (! mp || ! mp->has_ui ()) {
+  if (! dispatcher || ! dispatcher->has_ui ()) {
     return;
   }
 
-  std::vector<std::string> menu_entries = mp->menu ()->group ("ruler_mode_group");
+  ant::DispatcherInfo *info = ant::DispatcherInfo::get (dispatcher);
+
+  std::vector<std::string> menu_entries = dispatcher->menu ()->group ("ruler_mode_group");
   for (std::vector<std::string>::const_iterator m = menu_entries.begin (); m != menu_entries.end (); ++m) {
-    lay::Action *action = mp->menu ()->action (*m);
-    if (m_current_template >= 0 && m_current_template < int (m_templates.size ())) {
-      action->set_title (m_templates [m_current_template].title ());
+    lay::Action *action = dispatcher->menu ()->action (*m);
+    if (info->current_template >= 0 && info->current_template < int (info->templates.size ())) {
+      action->set_title (info->templates [info->current_template].title ());
     } else {
       action->set_title (std::string ());
     }
   }
   
-  std::vector<std::string> tmpl_group = mp->menu ()->group ("ruler_templates_group");
+  std::vector<std::string> tmpl_group = dispatcher->menu ()->group ("ruler_templates_group");
   for (std::vector<std::string>::const_iterator t = tmpl_group.begin (); t != tmpl_group.end (); ++t) {
-    std::vector<std::string> items = mp->menu ()->items (*t);        
+    std::vector<std::string> items = dispatcher->menu ()->items (*t);
     for (std::vector<std::string>::const_iterator i = items.begin (); i != items.end (); ++i) {
-      mp->menu ()->delete_item (*i);
+      dispatcher->menu ()->delete_item (*i);
     }
   }
-    
-  m_actions.clear ();
 
-  if (m_templates.size () > 1) {
+  info->actions.clear ();
+
+  if (info->templates.size () > 1) {
     int it = 0;
-    for (std::vector<Template>::const_iterator tt = m_templates.begin (); tt != m_templates.end (); ++tt, ++it) {
+    for (std::vector<Template>::const_iterator tt = info->templates.begin (); tt != info->templates.end (); ++tt, ++it) {
       lay::ConfigureAction *action = new lay::ConfigureAction (tt->title (), cfg_current_ruler_template, tl::to_string (it));
-      m_actions.push_back (action);
+      info->actions.push_back (action);
       action->set_checkable (true);
-      action->set_checked (it == m_current_template);
+      action->set_checked (it == info->current_template);
       for (std::vector<std::string>::const_iterator t = tmpl_group.begin (); t != tmpl_group.end (); ++t) {
-        mp->menu ()->insert_item (*t + ".end", "ruler_template_" + tl::to_string (it), action);
+        dispatcher->menu ()->insert_item (*t + ".end", "ruler_template_" + tl::to_string (it), action);
       }
     }
   }
 
-  m_templates_updated = false;
-  m_current_template_updated = false;
+  info->templates_updated = false;
+  info->current_template_updated = false;
 }
 
 void
 PluginDeclaration::register_annotation_template (const ant::Template &t, lay::Plugin *plugin)
 {
+  lay::Dispatcher *dispatcher = lay::Dispatcher::instance ();
+  if (plugin) {
+    dispatcher = plugin->dispatcher ();
+  }
+  if (! dispatcher) {
+    return;
+  }
+
   if (t.category ().empty ()) {
     return;
   }
 
-  for (std::vector<ant::Template>::iterator i = m_templates.begin (); i != m_templates.end (); ++i) {
+  ant::DispatcherInfo *info = ant::DispatcherInfo::get (dispatcher);
+
+  for (std::vector<ant::Template>::iterator i = info->templates.begin (); i != info->templates.end (); ++i) {
     if (i->category () == t.category ()) {
       return;
     }
   }
 
-  m_templates.push_back (t);
+  info->templates.push_back (t);
 
-  if (! plugin) {
-    plugin = lay::Dispatcher::instance ();
-  }
-  if (plugin) {
-    plugin->config_set (cfg_ruler_templates, ant::TemplatesConverter ().to_string (m_templates));
-    plugin->config_end ();
+  try {
+    lay::PluginDeclaration::set_current_dispatcher (dispatcher);  //  NOTE: this is a hack ...
+    dispatcher->config_set (cfg_ruler_templates, ant::TemplatesConverter ().to_string (info->templates));
+    dispatcher->config_end ();
+    lay::PluginDeclaration::set_current_dispatcher (0);
+  } catch (...) {
+    lay::PluginDeclaration::set_current_dispatcher (0);
+    throw;
   }
 }
 
 void
 PluginDeclaration::unregister_annotation_template (const std::string &category, lay::Plugin *plugin)
 {
+  lay::Dispatcher *dispatcher = lay::Dispatcher::instance ();
+  if (plugin) {
+    dispatcher = plugin->dispatcher ();
+  }
+  if (! dispatcher) {
+    return;
+  }
+
+  ant::DispatcherInfo *info = ant::DispatcherInfo::get (dispatcher);
+
   std::vector<ant::Template> tpl;
 
   if (! category.empty ()) {
-    for (auto i = m_templates.begin (); i != m_templates.end (); ++i) {
+    for (auto i = info->templates.begin (); i != info->templates.end (); ++i) {
       if (i->category () != category) {
         tpl.push_back (*i);
       }
     }
   }
 
-  m_templates.swap (tpl);
+  info->templates.swap (tpl);
 
-  if (! plugin) {
-    plugin = lay::Dispatcher::instance ();
-  }
-  if (plugin) {
-    plugin->config_set (cfg_ruler_templates, ant::TemplatesConverter ().to_string (m_templates));
-    plugin->config_end ();
+  try {
+    lay::PluginDeclaration::set_current_dispatcher (dispatcher);  //  NOTE: this is a hack ...
+    dispatcher->config_set (cfg_ruler_templates, ant::TemplatesConverter ().to_string (info->templates));
+    dispatcher->config_end ();
+    lay::PluginDeclaration::set_current_dispatcher (0);
+  } catch (...) {
+    lay::PluginDeclaration::set_current_dispatcher (0);
+    throw;
   }
 }
 

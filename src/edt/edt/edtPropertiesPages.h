@@ -33,6 +33,8 @@
 #include "ui_PolygonPropertiesPage.h"
 #include "ui_BoxPropertiesPage.h"
 #include "ui_PointPropertiesPage.h"
+#include "ui_EdgePropertiesPage.h"
+#include "ui_EdgePairPropertiesPage.h"
 #include "ui_PathPropertiesPage.h"
 #include "ui_EditablePathPropertiesPage.h"
 #include "ui_TextPropertiesPage.h"
@@ -191,6 +193,66 @@ private:
 
   db::Point get_point () const;
   void set_point (const db::Point &point);
+};
+
+class EdgePropertiesPage
+  : public ShapePropertiesPage,
+    public Ui::EdgePropertiesPage
+{
+Q_OBJECT
+
+public:
+  EdgePropertiesPage (edt::Service *service, db::Manager *manager, QWidget *parent);
+
+  virtual std::string description (size_t entry) const;
+  virtual std::string description () const { return ShapePropertiesPage::description (); }
+  virtual void do_update (const db::Shape &shape, double dbu);
+  virtual ChangeApplicator *create_applicator (db::Shapes &shapes, const db::Shape &shape, double dbu);
+
+public slots:
+  void changed ();
+
+protected:
+  virtual QCheckBox *dbu_checkbox () const { return dbu_cb; }
+  virtual QCheckBox *abs_checkbox () const { return abs_cb; }
+  virtual lay::LayerSelectionComboBox *layer_selector () const { return layer_cbx; }
+  virtual QLabel *cell_label () const { return cell_lbl; }
+
+private:
+  double m_dbu;
+
+  db::Edge get_edge () const;
+  void set_edge (const db::Edge &edge);
+};
+
+class EdgePairPropertiesPage
+  : public ShapePropertiesPage,
+    public Ui::EdgePairPropertiesPage
+{
+Q_OBJECT
+
+public:
+  EdgePairPropertiesPage (edt::Service *service, db::Manager *manager, QWidget *parent);
+
+  virtual std::string description (size_t entry) const;
+  virtual std::string description () const { return ShapePropertiesPage::description (); }
+  virtual void do_update (const db::Shape &shape, double dbu);
+  virtual ChangeApplicator *create_applicator (db::Shapes &shapes, const db::Shape &shape, double dbu);
+
+public slots:
+  void changed ();
+
+protected:
+  virtual QCheckBox *dbu_checkbox () const { return dbu_cb; }
+  virtual QCheckBox *abs_checkbox () const { return abs_cb; }
+  virtual lay::LayerSelectionComboBox *layer_selector () const { return layer_cbx; }
+  virtual QLabel *cell_label () const { return cell_lbl; }
+
+private:
+  double m_dbu;
+
+  db::EdgePair get_edge_pair () const;
+  void set_edge_pair (const db::EdgePair &edge_pair);
 };
 
 class TextPropertiesPage

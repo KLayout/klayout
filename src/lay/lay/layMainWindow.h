@@ -45,6 +45,7 @@
 #include "layTextProgress.h"
 #include "layTechnology.h"
 #include "layTextProgressDelegate.h"
+#include "layStatusWidgets.h"
 #include "tlException.h"
 #include "tlDeferredExecution.h"
 #include "tlObjectCollection.h"
@@ -658,19 +659,9 @@ signals:
 
 public slots:
   /**
-   *  @brief Displays the current position
-   */
-  void current_pos (double x, double y, bool dbu_units);
-
-  /**
-   *  @brief Clears the current position
-   */
-  void clear_current_pos ();
-
-  /**
    *  @brief Displays a status message next to the coordinates
    */
-  void message (const std::string &s, int ms, int);
+  void message (const std::string &s, int ms, int prio);
 
   /**
    *  @brief Clears the current message
@@ -726,7 +717,6 @@ public slots:
 
 protected slots:
   void menu_changed ();
-  void message_timer ();
   void edits_enabled_changed ();
   void menu_needs_update ();
   void technology_changed ();
@@ -778,18 +768,16 @@ private:
   QStackedWidget *mp_main_stack_widget;
   ProgressWidget *mp_progress_widget;
   tl::shared_ptr<ProgressDialog> mp_progress_dialog;
-  QFrame *mp_cp_frame;
   QFrame *mp_main_frame;
-  QLabel *mp_cpx_label, *mp_cpy_label;
-  QLabel *mp_msg_label;
-  QLabel *mp_tech_status_label;
+  lay::CoordinateStatusWidget *mp_coord_status;
+  lay::MessageStatusWidget *mp_msg_status;
+  lay::TechnologyStatusWidget *mp_tech_status;
   bool m_disable_tab_selected;
   bool m_exited;
   tl::DeferredMethod<MainWindow> dm_do_update_menu;
   tl::DeferredMethod<MainWindow> dm_do_update_grids;
   tl::DeferredMethod<MainWindow> dm_do_update_mru_menus;
   tl::DeferredMethod<MainWindow> dm_exit;
-  QTimer m_message_timer;
   QTimer m_file_changed_timer;
   QTimer m_menu_update_timer;
   std::string m_config_window_state;
@@ -810,8 +798,6 @@ private:
   QApplication *mp_app;
   lay::HelpDialog *mp_assistant;
   std::string m_current_session;
-  int m_message_timer_priority;
-  std::map<int, std::string> m_messages;
   std::unique_ptr<QPrinter> mp_printer;
   std::vector<QString> m_changed_files;
   std::string m_title;
@@ -824,7 +810,6 @@ private:
   void init_menu ();
 
   void closeEvent (QCloseEvent *event);
-  void resizeEvent (QResizeEvent *event);
 
   void cm_navigator_freeze ();
   void cm_navigator_close ();
@@ -874,8 +859,6 @@ private:
   void cm_show_all_tips ();
   void cm_help_about ();
   void cm_help_about_qt ();
-
-  void format_message ();
 
   int dirty_files (std::string &dirty_files);
 

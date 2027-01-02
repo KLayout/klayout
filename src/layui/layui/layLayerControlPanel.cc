@@ -1818,6 +1818,12 @@ LayerControlPanel::end_updates ()
   m_do_update_content_dm ();
 }
 
+void
+LayerControlPanel::tick ()
+{
+  m_do_update_content_dm.execute_if_needed ();
+}
+
 void 
 LayerControlPanel::set_phase (int phase)
 {

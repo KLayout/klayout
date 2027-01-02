@@ -176,6 +176,11 @@ public:
   QWidget *widget ();
 
   /**
+   *  @brief Regular callback in applications when no deferred methods are available
+   */
+  virtual void tick ();
+
+  /**
    *  @brief Makes this view the current one
    */
   void set_current ();
@@ -647,6 +652,7 @@ private:
   bool m_always_show_source;
   bool m_always_show_ld;
   bool m_always_show_layout_index;
+  lay::Dispatcher *mp_global_dispatcher;
 
   tl::DeferredMethod<lay::LayoutView> dm_setup_editor_option_pages;
 
@@ -689,7 +695,6 @@ protected:
   virtual bool configure (const std::string &name, const std::string &value);
   virtual void config_finalize ();
 
-  virtual void finish ();
   virtual tl::Color default_background_color ();
   virtual void do_set_background_color (tl::Color color, tl::Color contrast);
   virtual void do_paste ();

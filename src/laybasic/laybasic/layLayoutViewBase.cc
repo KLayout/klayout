@@ -55,6 +55,7 @@
 #include "dbLayoutUtils.h"
 #include "dbManager.h"
 #include "dbLibrary.h"
+#include "dbClipboard.h"
 #include "rdb.h"
 #include "dbLayoutToNetlist.h"
 #include "dbTechnology.h"
@@ -237,6 +238,43 @@ struct OpDeleteLayerProps
 
 // -------------------------------------------------------------
 
+/**
+ *  @brief A function deciding whether a PluginDeclaration applies to an option mask
+ */
+static bool plugin_applies (const lay::PluginDeclaration *cls, const std::string &name, int options)
+{
+  if (cls->is_essential ()) {
+    //  essential plugins (such and ant and img) are created always
+    return true;
+  } else if (name == "LayerControlPanelPlugin") {
+    return (options & lay::LayoutViewBase::LV_NoLayers) == 0;
+  } else if (name == "HierarchyControlPanelPlugin") {
+    return (options & lay::LayoutViewBase::LV_NoHierarchyPanel) == 0;
+  } else if (name == "LibraryViewPlugin") {
+    return (options & lay::LayoutViewBase::LV_NoLibrariesView) == 0;
+  } else if (name == "BookmarksViewPlugin") {
+    return (options & lay::LayoutViewBase::LV_NoBookmarksView) == 0;
+  } else if (name == "laybasic::MouseTrackerPlugin") {
+    return (options & lay::LayoutViewBase::LV_NoTracker) == 0;
+  } else if (name == "laybasic::MoveServicePlugin") {
+    return (options & lay::LayoutViewBase::LV_NoMove) == 0;
+  } else if (name == "laybasic::SelectionServicePlugin") {
+    return (options & lay::LayoutViewBase::LV_NoSelection) == 0;
+  } else if (name == "laybasic::ZoomServicePlugin") {
+    return (options & lay::LayoutViewBase::LV_NoZoom) == 0;
+  } else if ((options & lay::LayoutViewBase::LV_NoPlugins) == 0) {
+    //  others: only create unless LV_NoPlugins is set
+    return true;
+  } else if ((options & lay::LayoutViewBase::LV_NoGrid) == 0 && name == "lay::GridNetPlugin") {
+    //  except grid net plugin which is created on request
+    return true;
+  } else {
+    return false;
+  }
+}
+
+// -------------------------------------------------------------
+
 const double animation_interval = 0.5;
 
 LayoutViewBase::LayoutViewBase (db::Manager *manager, bool editable, lay::Plugin *plugin_parent, unsigned int options)
@@ -265,6 +303,8 @@ LayoutViewBase::LayoutViewBase (lay::LayoutView *ui, db::Manager *manager, bool 
 {
   //  either it's us or the parent has a dispatcher
   tl_assert (dispatcher () != 0);
+
+  //  NOTE: init() is called by the envelope class (LayoutView)
 }
 
 void
@@ -406,15 +446,6 @@ LayoutViewBase::init (db::Manager *mgr)
 }
 
 void
-LayoutViewBase::finish ()
-{
-  //  if we're the root dispatcher initialize the menu and build the context menus. No other menus are built so far.
-  if (dispatcher () == this) {
-    init_menu ();
-  }
-}
-
-void
 LayoutViewBase::init_menu ()
 {
   make_menu ();
@@ -422,7 +453,10 @@ LayoutViewBase::init_menu ()
   //  make the plugins create their menu items
   for (tl::Registrar<lay::PluginDeclaration>::iterator cls = tl::Registrar<lay::PluginDeclaration>::begin (); cls != tl::Registrar<lay::PluginDeclaration>::end (); ++cls) {
     //  TODO: get rid of the const_cast hack
-    const_cast <lay::PluginDeclaration *> (&*cls)->init_menu (dispatcher ());
+    const lay::PluginDeclaration *pd = cls.operator-> ();
+    if (plugin_applies (pd, cls.current_name (), options ())) {
+      const_cast <lay::PluginDeclaration *> (pd)->init_menu (dispatcher ());
+    }
   }
 
   //  if not in editable mode, hide all entries from "edit_mode" group and show all from the "view_mode" group and vice versa
@@ -434,6 +468,90 @@ LayoutViewBase::init_menu ()
   for (std::vector<std::string>::const_iterator g = view_mode_grp.begin (); g != view_mode_grp.end (); ++g) {
     menu ()->action (*g)->set_visible (! is_editable ());
   }
+}
+
+void
+LayoutViewBase::update_action_states (lay::LayoutViewBase *view, lay::AbstractMenu *menu, db::Manager *manager)
+{
+  if (! menu) {
+    return;
+  }
+
+  try {
+
+    bool edits_enabled = (! view || view->edits_enabled ());
+
+    if (menu->is_valid ("edit_menu.undo")) {
+
+      Action *undo_action = menu->action ("edit_menu.undo");
+
+      std::string undo_txt (tl::to_string (tr ("&Undo")));
+      bool undo_enable = false;
+      if (view && manager && manager->available_undo ().first) {
+        undo_txt += " - " + manager->available_undo ().second;
+        undo_enable = true;
+      }
+      undo_action->set_title (undo_txt);
+
+      undo_action->set_enabled (undo_enable && edits_enabled);
+      if (menu->is_valid ("edit_menu.undo_list")) {
+        Action *undo_list_action = menu->action ("edit_menu.undo_list");
+        undo_list_action->set_enabled (undo_enable && edits_enabled);
+      }
+
+    }
+
+    if (menu->is_valid ("edit_menu.redo")) {
+
+      Action *redo_action = menu->action ("edit_menu.redo");
+
+      std::string redo_txt (tl::to_string (tr ("&Redo")));
+      bool redo_enable = false;
+      if (view && manager && manager->available_redo ().first) {
+        redo_txt += " - " + manager->available_redo ().second;
+        redo_enable = true;
+      }
+      redo_action->set_title (redo_txt);
+      redo_action->set_enabled (redo_enable && edits_enabled);
+
+      if (menu->is_valid ("edit_menu.redo_list")) {
+        Action *redo_list_action = menu->action ("edit_menu.redo_list");
+        redo_list_action->set_enabled (redo_enable && edits_enabled);
+      }
+
+    }
+
+    if (menu->is_valid ("edit_menu.paste")) {
+      Action *paste_action = menu->action ("edit_menu.paste");
+      paste_action->set_enabled (! db::Clipboard::instance ().empty () && edits_enabled);
+    }
+
+    if (menu->is_valid ("zoom_menu.next_display_state")) {
+      Action *next_display_state_action = menu->action ("zoom_menu.next_display_state");
+      next_display_state_action->set_enabled (view && view->has_next_display_state ());
+    }
+
+    if (menu->is_valid ("zoom_menu.prev_display_state")) {
+      Action *prev_display_state_action = menu->action ("zoom_menu.prev_display_state");
+      prev_display_state_action->set_enabled (view && view->has_prev_display_state ());
+    }
+
+  } catch (...) {
+    //  ignore exceptions
+  }
+}
+
+void
+LayoutViewBase::tick ()
+{
+  timer ();
+
+  if (mp_canvas) {
+    mp_canvas->tick ();
+  }
+  lay::Plugin::tick ();
+
+  update_action_states (this, menu (), manager ());
 }
 
 void
@@ -604,34 +722,28 @@ void LayoutViewBase::create_plugins (const lay::PluginDeclaration *except_this)
     std::string current_name = cls.current_name ();
     ++cls;
 
-    if (current != except_this) {
+    if (current != except_this && plugin_applies (current, current_name, options ())) {
 
-      //  TODO: clean solution. The following is a HACK:
-      if (current_name == "ant::Plugin" || current_name == "img::Plugin") {
-        //  ant and img are created always
-        create_plugin (current);
-      } else if (current_name == "laybasic::MouseTrackerPlugin") {
-        if ((m_options & LV_NoTracker) == 0) {
-          mp_tracker = dynamic_cast<lay::MouseTracker *> (create_plugin (current));
-        }
-      } else if (current_name == "laybasic::MoveServicePlugin") {
-        if ((m_options & LV_NoMove) == 0) {
-          mp_move_service = dynamic_cast<lay::MoveService *> (create_plugin (current));
-        }
-      } else if (current_name == "laybasic::SelectionServicePlugin") {
-        if ((m_options & LV_NoSelection) == 0) {
-          mp_selection_service = dynamic_cast<lay::SelectionService *> (create_plugin (current));
-        }
-      } else if (current_name == "laybasic::ZoomServicePlugin") {
-        if ((m_options & LV_NoZoom) == 0) {
-          mp_zoom_service = dynamic_cast<lay::ZoomService *> (create_plugin (current));
-        }
-      } else if ((options () & LV_NoPlugins) == 0) {
-        //  others: only create unless LV_NoPlugins is set
-        create_plugin (current);
-      } else if ((options () & LV_NoGrid) == 0 && current_name == "lay::GridNetPlugin") {
-        //  except grid net plugin which is created on request
-        create_plugin (current);
+      auto *plugin = create_plugin (current);
+
+      auto *tracker = dynamic_cast<lay::MouseTracker *> (plugin);
+      if (tracker) {
+        mp_tracker = tracker;
+      }
+
+      auto *move_service = dynamic_cast<lay::MoveService *> (plugin);
+      if (move_service) {
+        mp_move_service = move_service;
+      }
+
+      auto *selection_service = dynamic_cast<lay::SelectionService *> (plugin);
+      if (selection_service) {
+        mp_selection_service = selection_service;
+      }
+
+      auto *zoom_service = dynamic_cast<lay::ZoomService *> (plugin);
+      if (zoom_service) {
+        mp_zoom_service = zoom_service;
       }
 
     }
@@ -1447,6 +1559,22 @@ LayoutViewBase::configure (const std::string &name, const std::string &value)
     //  do not take - let others receive this configuration as well
     return false;
 
+  } else if (name == cfg_key_bindings) {
+
+    //  only configure the key bindings in the standalone case
+    if (dispatcher () == this) {
+      m_key_bindings = unpack_key_binding (value);
+    }
+    return true;
+
+  } else if (name == cfg_menu_items_hidden) {
+
+    //  only configure the key bindings in the standalone case
+    if (dispatcher () == this) {
+      m_hidden_flags = unpack_menu_items_hidden (value);
+    }
+    return true;
+
   } else {
     return false;
   }
@@ -1455,7 +1583,10 @@ LayoutViewBase::configure (const std::string &name, const std::string &value)
 void
 LayoutViewBase::config_finalize ()
 {
-  //  .. nothing yet ..
+  if (menu ()) {
+    menu ()->apply_key_bindings (m_key_bindings);
+    menu ()->apply_hidden_flags (m_hidden_flags);
+  }
 }
 
 void 
@@ -1730,8 +1861,8 @@ LayoutViewBase::icon_for_layer (const LayerPropertiesConstIterator &iter, unsign
   double dpr_drawing = canvas () ? 1.0 / canvas ()->resolution () : 1.0;
   unsigned int oversampling = canvas () ? canvas ()->oversampling () : 1;
 
-  h = std::max ((unsigned int) 16, h) * oversampling * dpr + 0.5;
-  w = std::max ((unsigned int) 16, w) * oversampling * dpr + 0.5;
+  h = (unsigned int) (std::max ((unsigned int) 16, h) * oversampling * dpr + 0.5);
+  w = (unsigned int) (std::max ((unsigned int) 16, w) * oversampling * dpr + 0.5);
 
   tl::color_t def_color   = 0x808080;
   tl::color_t fill_color  = iter->has_fill_color (true)  ? iter->eff_fill_color (true)  : def_color;
@@ -1788,7 +1919,7 @@ LayoutViewBase::icon_for_layer (const LayerPropertiesConstIterator &iter, unsign
     //  default line width is 0 for parents and 1 for leafs
     lw = iter->has_children () ? 0 : 1;
   }
-  lw = lw * dpr_drawing + 0.5;
+  lw = int (lw * dpr_drawing + 0.5);
 
   int p0 = lw / 2;
   p0 = std::max (0, std::min (int (w / 4 - 1), p0));
@@ -5950,6 +6081,15 @@ void
 LayoutViewBase::switch_mode (int m)
 {
   mode (m);
+}
+
+void
+LayoutViewBase::select_mode (int m)
+{
+  if (m_mode != m) {
+    mode (m);
+    lay::PluginDeclaration::menu_select_mode (menu (), m);
+  }
 }
 
 void 

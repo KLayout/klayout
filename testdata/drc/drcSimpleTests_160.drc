@@ -1,0 +1,18 @@
+
+source $drc_test_source
+target $drc_test_target
+
+if $drc_test_deep
+  deep
+end
+
+l1 = input(1, 0)
+
+l1.output(1, 0)
+
+ep = l1.width(0.6)
+ep.output(100, 0)
+ep.output(101, 0, as_polygons)
+ep.output(102, 0, as_edges)
+ep.output(103, 0, as_edge_pairs)
+

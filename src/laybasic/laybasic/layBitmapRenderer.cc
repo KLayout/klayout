@@ -489,6 +489,14 @@ BitmapRenderer::draw (const db::Shape &shape, const db::CplxTrans &trans,
 
       draw (shape.edge (), trans, fill, frame, vertices, text);
 
+    } else if (shape.is_edge_pair ()) {
+
+      db::EdgePair ep = shape.edge_pair ();
+      draw (ep.first (), trans, fill, frame, vertices, text);
+      draw (ep.second (), trans, fill, frame, vertices, text);
+      db::Polygon poly = ep.normalized ().to_polygon (0);
+      draw (poly, trans, fill, 0, 0, 0);
+
     } else if (shape.is_path ()) {
 
       //  simplify to a rectangle if possible

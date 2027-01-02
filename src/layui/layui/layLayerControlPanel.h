@@ -266,6 +266,11 @@ public:
   void set_phase (int phase);
 
   /**
+   *  @brief Regular callback for applications when deferred methods are not available
+   */
+  void tick ();
+
+  /**
    *  @brief Tell, if the model has been updated already (true) or if it is still under construction (false)
    */
   bool model_updated ();

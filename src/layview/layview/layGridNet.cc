@@ -112,6 +112,7 @@ GridNetPluginDeclaration::get_options (std::vector < std::pair<std::string, std:
   options.push_back (std::pair<std::string, std::string> (cfg_grid_density, ""));
   options.push_back (std::pair<std::string, std::string> (cfg_grid_visible, tl::to_string (true)));
   options.push_back (std::pair<std::string, std::string> (cfg_grid_show_ruler, tl::to_string (true)));
+  options.push_back (std::pair<std::string, std::string> (cfg_grid_unit_is_dbu, tl::to_string (false)));
   //  grid-micron is not configured here since some other entity is supposed to do this.
 }
 
@@ -139,7 +140,7 @@ GridNet::GridNet (LayoutViewBase *view)
   : lay::BackgroundViewObject (view->canvas ()), 
     lay::Plugin (view),
     mp_view (view),
-    m_visible (false), m_show_ruler (true), m_grid (1.0),
+    m_visible (false), m_show_ruler (true), m_unit_is_dbu (false), m_grid (1.0),
     m_style0 (Invisible), m_style1 (Invisible), m_style2 (Invisible),
     m_density (default_density)
 { 
@@ -211,6 +212,12 @@ GridNet::configure (const std::string &name, const std::string &value)
     bool vis = false;
     tl::from_string (value, vis);
     need_update = test_and_set (m_visible, vis);
+
+  } else if (name == cfg_grid_unit_is_dbu) {
+
+    bool f = false;
+    tl::from_string (value, f);
+    need_update = test_and_set (m_unit_is_dbu, f);
 
   } else if (name == cfg_grid_micron) {
 
@@ -552,18 +559,40 @@ GridNet::render_bg (const lay::Viewport &vp, ViewObjectCanvas &canvas)
                          ruler_color);
 
       double grid_value = grid * 2;
-      std::string fmt = "%g \265m";
-      if (grid_value < 0.1 * (1 + db::epsilon)) {
-        grid_value *= 1000.0;
-        fmt = "%g nm";
-      } else if (grid_value < 100.0 * (1 + db::epsilon)) {
-        fmt = "%g \265m";
-      } else if (grid_value < 100000.0 * (1 + db::epsilon)) {
-        grid_value *= 1e-3;
-        fmt = "%g mm";
+      std::string fmt;
+
+      if (m_unit_is_dbu) {
+
+        fmt = "%g DBU";
+        if (grid_value < 0.1 * (1 + db::epsilon)) {
+          grid_value *= 1000.0;
+          fmt = "%g mDBU";
+        } else if (grid_value < 100.0 * (1 + db::epsilon)) {
+          fmt = "%g DBU";
+        } else if (grid_value < 100000.0 * (1 + db::epsilon)) {
+          grid_value *= 1e-3;
+          fmt = "%g kDBU";
+        } else {
+          grid_value *= 1e-6;
+          fmt = "%g MDBU";
+        }
+
       } else {
-        grid_value *= 1e-6;
-        fmt = "%g m";
+
+        fmt = "%g \265m";
+        if (grid_value < 0.1 * (1 + db::epsilon)) {
+          grid_value *= 1000.0;
+          fmt = "%g nm";
+        } else if (grid_value < 100.0 * (1 + db::epsilon)) {
+          fmt = "%g \265m";
+        } else if (grid_value < 100000.0 * (1 + db::epsilon)) {
+          grid_value *= 1e-3;
+          fmt = "%g mm";
+        } else {
+          grid_value *= 1e-6;
+          fmt = "%g m";
+        }
+
       }
 
       painter.draw_text (tl::sprintf (fmt, grid_value).c_str (),

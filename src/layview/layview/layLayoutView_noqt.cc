@@ -33,7 +33,10 @@ LayoutView::LayoutView (db::Manager *mgr, bool editable, lay::Plugin *plugin_par
   //  NOTE: it's important to call LayoutViewBase::init from a fully constructed LayoutView (issue #1360)
   LayoutViewBase::init (mgr);
   config_setup ();
-  finish ();
+  //  if we're the root dispatcher initialize the abstract menu, because there is no one else to do that
+  if (dispatcher () == this) {
+    init_menu ();
+  }
 }
 
 LayoutView::LayoutView (lay::LayoutView *source, db::Manager *mgr, bool editable, lay::Plugin *plugin_parent, unsigned int options)
@@ -43,7 +46,10 @@ LayoutView::LayoutView (lay::LayoutView *source, db::Manager *mgr, bool editable
   LayoutViewBase::init (mgr);
   copy_from (source);
   config_setup ();
-  finish ();
+  //  if we're the root dispatcher initialize the abstract menu, because there is no one else to do that
+  if (dispatcher () == this) {
+    init_menu ();
+  }
 }
 
 //  NOTE: this methods needs to be called "frequently"

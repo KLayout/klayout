@@ -167,6 +167,38 @@ private:
 };
 
 /**
+ *  @brief An edge change applicator
+ */
+class EdgeChangeApplicator
+  : public ChangeApplicator
+{
+public:
+  EdgeChangeApplicator (const db::Edge &edge, const db::Edge &org_edge);
+
+  bool supports_relative_mode () const { return true; }
+  db::Shape do_apply (db::Shapes &shapes, const db::Shape &shape, double dbu, unsigned int cv_index, unsigned int layer, bool relative) const;
+
+private:
+  db::Edge m_edge, m_org_edge;
+};
+
+/**
+ *  @brief An edge pair change applicator
+ */
+class EdgePairChangeApplicator
+  : public ChangeApplicator
+{
+public:
+  EdgePairChangeApplicator (const db::EdgePair &edge_pair, const db::EdgePair &org_edge_pair);
+
+  bool supports_relative_mode () const { return true; }
+  db::Shape do_apply (db::Shapes &shapes, const db::Shape &shape, double dbu, unsigned int cv_index, unsigned int layer, bool relative) const;
+
+private:
+  db::EdgePair m_edge_pair, m_org_edge_pair;
+};
+
+/**
  *  @brief A polygon change applicator
  */
 class PolygonChangeApplicator
@@ -499,6 +531,34 @@ db::DCoord dcoord_from_dcoord (double d, double dbu, bool du, const db::CplxTran
 db::DPoint dpoint_from_dpoint (const db::DPoint &dp, double dbu, bool du, const db::DCplxTrans &t);
 
 /**
+ *  @brief Converts a micron or DBU edge to a micron edge
+ *
+ *  @param de The edge to convert
+ *  @param dbu The database unit
+ *  @param du A flag indicating whether the input edge is given in database units (du = true) or micron (du = false)
+ *  @param t A transformation (in DBU space) to apply to the edge
+ *  @return The micron-unit edge
+ *
+ *  The transformation is intended to be a global-to-local transformation so the output value is
+ *  a edge in local-cell micron units.
+ */
+db::DEdge dedge_from_dedge (const db::DEdge &de, double dbu, bool du, const db::DCplxTrans &t);
+
+/**
+ *  @brief Converts a micron or DBU edge pair to a micron edge pair
+ *
+ *  @param dep The edge pair to convert
+ *  @param dbu The database unit
+ *  @param du A flag indicating whether the input edge is given in database units (du = true) or micron (du = false)
+ *  @param t A transformation (in DBU space) to apply to the edge
+ *  @return The micron-unit edge
+ *
+ *  The transformation is intended to be a global-to-local transformation so the output value is
+ *  a edge pair in local-cell micron units.
+ */
+db::DEdgePair dedge_pair_from_dedge_pair (const db::DEdgePair &dep, double dbu, bool du, const db::DCplxTrans &t);
+
+/**
  *  @brief Converts a micron or DBU vector to a micron point
  *
  *  @param dp The point to convert
@@ -546,6 +606,34 @@ db::Coord coord_from_dcoord (double d, double dbu, bool du, const db::CplxTrans 
  *  a point in local-cell DBU units.
  */
 db::Point point_from_dpoint (const db::DPoint &dp, double dbu, bool du, const db::VCplxTrans &t);
+
+/**
+ *  @brief Converts a micron or DBU edge to a DBU edge
+ *
+ *  @param dp The edge to convert
+ *  @param dbu The database unit
+ *  @param du A flag indicating whether the input edge is given in database units (du = true) or micron (du = false)
+ *  @param t A transformation (in DBU space) to apply to the edge
+ *  @return The DBU unit edge
+ *
+ *  The transformation is intended to be a global-to-local transformation so the output value is
+ *  a edge in local-cell DBU units.
+ */
+db::Edge edge_from_dedge (const db::DEdge &dp, double dbu, bool du, const db::VCplxTrans &t);
+
+/**
+ *  @brief Converts a micron or DBU edge pair to a DBU edge pair
+ *
+ *  @param dp The edge pair to convert
+ *  @param dbu The database unit
+ *  @param du A flag indicating whether the input edge_pair is given in database units (du = true) or micron (du = false)
+ *  @param t A transformation (in DBU space) to apply to the edge_pair
+ *  @return The DBU unit edge pair
+ *
+ *  The transformation is intended to be a global-to-local transformation so the output value is
+ *  a edge pair in local-cell DBU units.
+ */
+db::EdgePair edge_pair_from_dedge_pair (const db::DEdgePair &dp, double dbu, bool du, const db::VCplxTrans &t);
 
 /**
  *  @brief Gets a dimension value from a string

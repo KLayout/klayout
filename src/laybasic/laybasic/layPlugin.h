@@ -229,6 +229,34 @@ public:
   }
 
   /**
+   *  @brief Configuration finalization
+   *
+   *  This method is called after all configuration changes have been applied.
+   *  A derived class might implement this method in order to do some post-
+   *  processing of the configuration.
+   */
+  virtual void config_finalize ()
+  {
+    //  .. the default implementation does nothing ..
+  }
+
+  /**
+   *  @brief Sets the current dispatcher for configure and config_finalize
+   *
+   *  This is a hack - actually, configure and config_finalize should have
+   *  a dispatcher parameter, but for backward compatibility of the API,
+   *  we set this temporarily with this function.
+   */
+  static void set_current_dispatcher (lay::Dispatcher *dispatcher);
+
+  /**
+   *  @brief Gets the current dispatcher or the global one
+   *
+   *  See set_current_dispatcher for details.
+   */
+  static lay::Dispatcher *current_dispatcher ();
+
+  /**
    *  @brief Global menu handler
    *
    *  This menu handler is called before the view specific handler is 
@@ -239,18 +267,6 @@ public:
   {
     //  The default implementation does nothing.
     return false;
-  }
-
-  /**
-   *  @brief Configuration finalization
-   *
-   *  This method is called after all configuration changes have been applied.
-   *  A derived class might implement this method in order to do some post-
-   *  processing of the configuration.
-   */
-  virtual void config_finalize ()
-  {
-    //  .. the default implementation does nothing ..
   }
 
   /**
@@ -411,6 +427,17 @@ public:
   }
 
   /**
+   *  @brief Gets a value indicating whether the plugin is an essential one
+   *
+   *  Essential plugins are those which are also created when LV_NoPlugins
+   *  is used. Examples are ant and img.
+   */
+  virtual bool is_essential () const
+  {
+    return false;
+  }
+
+  /**
    *  @brief Gets the available menu symbols from all plugins
    *
    *  This does not mean all symbols will be available.
@@ -471,6 +498,14 @@ public:
    *  that when this method is called, the menu items and other properties are set already. 
    */
   void register_plugin ();
+
+  /**
+   *  @brief Selects a mode from the menu
+   *
+   *  This method needs to be in sync with the way the plugins fill the
+   *  toolbar, so this method is here.
+   */
+  static void menu_select_mode (lay::AbstractMenu *menu, int mode);
 
   /**
    *  @brief An event indicating that the editable state has changed
@@ -831,6 +866,16 @@ public:
   }
 
   /**
+   *  @brief Associate a service with the plugin declaration for that service (setter)
+   *
+   *  The association is done when the plugin is created. It should not be changed.
+   */
+  void set_plugin_declaration (const PluginDeclaration *pd)
+  {
+    mp_plugin_declaration = pd;
+  }
+
+  /**
    *  @brief Gets the plugin parent
    */
   Plugin *plugin_parent ()
@@ -839,14 +884,9 @@ public:
   }
 
   /**
-   *  @brief Associate a service with the plugin declaration for that service (setter)
-   *
-   *  The association is done when the plugin is created. It should not be changed.
+   *  @brief Called regularily, this method will perform deferred task if no scheduler is available
    */
-  void set_plugin_declaration (const PluginDeclaration *pd) 
-  {
-    mp_plugin_declaration = pd;
-  }
+  virtual void tick ();
 
 protected:
   /**
@@ -885,6 +925,19 @@ protected:
   {
     // .. this implementation does nothing ..
   }
+
+  /**
+   *  @brief Changes the plugin parent
+   */
+  void set_plugin_parent (lay::Plugin *parent);
+
+  /**
+   *  @brief Set a certain configuration parameter
+   *
+   *  This method is like config_set, but will also propagate the
+   *  configuration event if the value is already present.
+   */
+  void config_set_always (const std::string &name, const std::string &value);
 
 private:
   Plugin (const Plugin &);

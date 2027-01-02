@@ -28,6 +28,7 @@
 
 #include "tlTypeTraits.h"
 #include "tlObject.h"
+#include "tlVariant.h"
 #include "layPlugin.h"
 
 #include <map>
@@ -44,6 +45,16 @@ namespace lay
 class AbstractMenu;
 class Action;
 class ConfigureAction;
+
+/**
+ *  @brief A base class for custom, plugin-specific information attached
+ */
+class LAYBASIC_PUBLIC DispatcherInfo
+{
+public:
+  DispatcherInfo () { }
+  virtual ~DispatcherInfo () { }
+};
 
 /**
  *  @brief A delegate by which the dispatcher can submit notification events
@@ -172,6 +183,11 @@ public:
   static Dispatcher *instance ();
 
   /**
+   *  @brief (Temporarily) sets the singleton instance of the plugin root
+   */
+  static void set_instance (Dispatcher *root);
+
+  /**
    *  @brief Notifies the plugin root that a new plugin class has been registered
    *
    *  This method is called when a plugin is loaded dynamically during runtime.
@@ -258,6 +274,25 @@ public:
     return (dispatcher () == this) ? mp_menu.get () : dispatcher ()->menu ();
   }
 
+  /**
+   *  @brief Stores some arbitrary key/value data
+   *
+   *  The info object will become owned by the Dispatcher object.
+   */
+  void set_info (const std::string &key, lay::DispatcherInfo *info);
+
+  /**
+   *  @brief Gets the arbitary key/value data
+   *
+   *  If there is no info with that name, an null pointer is returned.
+   */
+  lay::DispatcherInfo *info (const std::string &key);
+
+  /**
+   *  @brief Removes the info with the given value
+   */
+  void remove_info (const std::string &key);
+
 protected:
   //  capture the configuration events so we can change the value of the configuration actions
   virtual bool configure (const std::string &name, const std::string &value);
@@ -273,6 +308,7 @@ private:
   QWidget *mp_menu_parent_widget;
 #endif
   tl::weak_ptr<DispatcherDelegate> mp_delegate;
+  std::map<std::string, lay::DispatcherInfo *> m_info;
 };
 
 }

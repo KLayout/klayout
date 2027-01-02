@@ -384,6 +384,11 @@ public:
   virtual void edit_cancel ();
 
   /**
+   *  @brief Implements the regular callback for special cases
+   */
+  virtual void tick ();
+
+  /**
    *  @brief Triggered by tap - gives the new layer and if required the initial point
    */
   virtual void tap (const db::DPoint &initial);

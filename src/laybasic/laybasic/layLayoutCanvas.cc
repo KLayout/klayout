@@ -201,6 +201,13 @@ LayoutCanvas::~LayoutCanvas ()
   clear_fg_bitmaps ();
 }
 
+void
+LayoutCanvas::tick ()
+{
+  m_do_update_image_dm.execute_if_needed ();
+  m_do_end_of_drawing_dm.execute_if_needed ();
+}
+
 double
 LayoutCanvas::resolution () const
 {

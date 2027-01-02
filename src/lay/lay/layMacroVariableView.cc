@@ -22,11 +22,17 @@
 
 
 #include "layMacroVariableView.h"
+#include "layMacroModelInspectorViewProvider.h"
 
 #include "tlException.h"
+#include "tlExceptions.h"
 #include "tlScriptError.h"
 #include "tlString.h"
+#include "tlVariant.h"
 #include "gsiInspector.h"
+
+#include <QToolButton>
+#include <QHBoxLayout>
 
 #include <cstdio>
 
@@ -53,6 +59,48 @@ public:
 
 private:
   std::unique_ptr<gsi::Inspector> mp_inspector;
+};
+
+/**
+ *  @brief The item widget holding the "..." button for the specialized inspector view
+ *
+ *  The widget is transparent except for the button, so the item's text
+ *  stays visible. It keeps the value to show.
+ */
+class InspectorButtonWidget
+  : public QWidget
+{
+public:
+  InspectorButtonWidget ()
+    : QWidget (0)
+  {
+    QHBoxLayout *layout = new QHBoxLayout (this);
+    layout->setContentsMargins (0, 0, 0, 0);
+    layout->addStretch (1);
+
+    mp_button = new QToolButton (this);
+    mp_button->setText (QString::fromUtf8 ("..."));
+    layout->addWidget (mp_button);
+  }
+
+  QToolButton *button ()
+  {
+    return mp_button;
+  }
+
+  void set_value (const tl::Variant &value)
+  {
+    m_value = value;
+  }
+
+  const tl::Variant &value () const
+  {
+    return m_value;
+  }
+
+private:
+  QToolButton *mp_button;
+  tl::Variant m_value;
 };
 
 }
@@ -114,16 +162,32 @@ inspector_description (const gsi::Inspector *inspector)
  *  This function also adds an error catch to show evaluation errors
  */
 static QString
-inspector_value (const gsi::Inspector *inspector, int index)
+inspector_value (const gsi::Inspector *inspector, int index, tl::Variant &value)
 {
   try {
-    return pretty_print (inspector->value (index));
+    value = inspector->value (index);
+    return pretty_print (value);
   } catch (tl::ScriptError &ex) {
     return QObject::tr ("Error") + QString::fromUtf8 (": ") + tl::to_qstring (ex.basic_msg ());
   } catch (tl::Exception &ex) {
     return QObject::tr ("Error") + QString::fromUtf8 (": ") + tl::to_qstring (ex.msg ());
   } catch (...) {
     return QObject::tr ("Error (unspecific)");
+  }
+}
+
+/**
+ *  @brief Return an inspected value as a variant
+ *
+ *  Errors are ignored and deliver a nil value.
+ */
+static tl::Variant
+inspector_variant (const gsi::Inspector *inspector, int index)
+{
+  try {
+    return inspector->value (index);
+  } catch (...) {
+    return tl::Variant ();
   }
 }
 
@@ -147,7 +211,7 @@ update_value (QTreeWidgetItem *item, const QString &text, bool fresh)
 }
 
 MacroVariableView::MacroVariableView (QWidget *parent)
-  : QTreeWidget (parent), m_show_all (false)
+  : QTreeWidget (parent), m_show_all (false), m_in_modal_dialog (false)
 {
   connect (this, SIGNAL (itemExpanded (QTreeWidgetItem *)), this, SLOT (expanded (QTreeWidgetItem *)));
 }
@@ -183,6 +247,60 @@ void MacroVariableView::expanded (QTreeWidgetItem *item)
   }
 }
 
+void MacroVariableView::update_inspector_button (QTreeWidgetItem *item, const tl::Variant &value)
+{
+  const lay::MacroModelInspectorViewProvider *provider = 0;
+  if (value.is_user ()) {
+    provider = lay::MacroModelInspectorViewProvider::find (value.gsi_cls ());
+  }
+
+  InspectorButtonWidget *bw = dynamic_cast<InspectorButtonWidget *> (itemWidget (item, 1));
+
+  if (! provider) {
+    if (bw) {
+      removeItemWidget (item, 1);
+    }
+  } else {
+    if (! bw) {
+      bw = new InspectorButtonWidget ();
+      connect (bw->button (), SIGNAL (clicked ()), this, SLOT (inspector_button_clicked ()));
+      setItemWidget (item, 1, bw);
+    }
+    bw->set_value (value);
+  }
+}
+
+void MacroVariableView::inspector_button_clicked ()
+{
+BEGIN_PROTECTED
+
+  QWidget *button = dynamic_cast<QWidget *> (sender ());
+  InspectorButtonWidget *bw = button ? dynamic_cast<InspectorButtonWidget *> (button->parentWidget ()) : 0;
+  if (! bw) {
+    return;
+  }
+
+  //  take a copy, so the value stays valid even if the button widget is deleted
+  tl::Variant value = bw->value ();
+
+  const gsi::ClassBase *cls = value.gsi_cls ();
+  const lay::MacroModelInspectorViewProvider *provider = lay::MacroModelInspectorViewProvider::find (cls);
+  void *obj = value.to_user ();
+
+  if (provider && obj) {
+    m_in_modal_dialog = true;
+    try {
+      provider->show (obj, cls, this);
+      m_in_modal_dialog = false;
+    } catch (...) {
+      m_in_modal_dialog = false;
+      throw;
+    }
+  }
+
+END_PROTECTED
+}
+
 void MacroVariableView::set_show_all (bool show_all)
 {
   if (m_show_all != show_all) {
@@ -208,8 +326,11 @@ void MacroVariableView::sync_item (QTreeWidgetItem *parent, gsi::Inspector *insp
       gsi::Inspector *ci = inspector->child_inspector (index);
       item->addChild (new PlaceholderItem (ci));
       update_value (item, inspector_description (ci), fresh);
+      update_inspector_button (item, inspector_variant (inspector, int (index)));
     } else {
-      update_value (item, inspector_value (inspector, int (index)), fresh);
+      tl::Variant value;
+      update_value (item, inspector_value (inspector, int (index), value), fresh);
+      update_inspector_button (item, value);
     }
 
   } else if (parent->child (pos)->text (0) != key) {
@@ -225,8 +346,11 @@ void MacroVariableView::sync_item (QTreeWidgetItem *parent, gsi::Inspector *insp
       gsi::Inspector *ci = inspector->child_inspector (index);
       item->addChild (new PlaceholderItem (ci));
       update_value (item, inspector_description (ci), fresh);
+      update_inspector_button (item, inspector_variant (inspector, int (index)));
     } else {
-      update_value (item, inspector_value (inspector, int (index)), fresh);
+      tl::Variant value;
+      update_value (item, inspector_value (inspector, int (index), value), fresh);
+      update_inspector_button (item, value);
     }
 
   } else {
@@ -237,6 +361,7 @@ void MacroVariableView::sync_item (QTreeWidgetItem *parent, gsi::Inspector *insp
 
       std::unique_ptr<gsi::Inspector> ci (inspector->child_inspector (index));
       update_value (item, inspector_description (ci.get ()), false);
+      update_inspector_button (item, inspector_variant (inspector, int (index)));
       if (item->isExpanded ()) {
         sync (item, ci.get (), fresh);
       } else if (item->childCount () == 0) {
@@ -245,7 +370,9 @@ void MacroVariableView::sync_item (QTreeWidgetItem *parent, gsi::Inspector *insp
 
     } else {
 
-      update_value (item, inspector_value (inspector, int (index)), false);
+      tl::Variant value;
+      update_value (item, inspector_value (inspector, int (index), value), false);
+      update_inspector_button (item, value);
       while (item->childCount () > 0) {
         delete item->takeChild (0);
       }
@@ -306,4 +433,3 @@ void MacroVariableView::sync (QTreeWidgetItem *parent, gsi::Inspector *inspector
 }
 
 }
-

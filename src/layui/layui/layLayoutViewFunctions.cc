@@ -121,7 +121,30 @@ LayoutViewFunctions::menu_activated (const std::string &symbol)
     return;
   }
 
-  if (symbol == "cm_show_properties") {
+  if (symbol == "cm_cancel") {
+
+    //  if any transaction is pending (this may happen when an operation threw an exception)
+    //  close transactions.
+    if (view ()->manager () && view ()->manager ()->transacting ()) {
+      view ()->manager ()->commit ();
+    }
+
+    view ()->cancel ();
+    view ()->select_mode (lay::LayoutViewBase::default_mode ());
+
+  } else if (symbol == "cm_undo") {
+
+    if (view ()->manager ()) {
+      view ()->manager ()->undo ();
+    }
+
+  } else if (symbol == "cm_redo") {
+
+    if (view ()->manager ()) {
+      view ()->manager ()->redo ();
+    }
+
+  } else if (symbol == "cm_show_properties") {
 
     view ()->show_properties ();
 
@@ -442,9 +465,10 @@ LayoutViewFunctions::cm_cell_user_properties ()
     db::Layout &layout = view ()->cellview (cv_index)->layout ();
     db::Cell &cell = layout.cell (path.back ());
     db::properties_id_type prop_id = cell.prop_id ();
+    db::properties_id_type org_prop_id = prop_id;
 
     lay::UserPropertiesForm props_form (parent_widget ());
-    if (props_form.show (view (), cv_index, prop_id, layout.begin_meta (cell.cell_index ()), layout.end_meta (cell.cell_index ()))) {
+    if (props_form.show (view (), cv_index, prop_id, layout.begin_meta (cell.cell_index ()), layout.end_meta (cell.cell_index ())) && prop_id != org_prop_id) {
 
       view ()->transaction (tl::to_string (tr ("Edit cell's user properties")));
       cell.prop_id (prop_id);
@@ -2149,6 +2173,11 @@ public:
   {
     std::string at;
 
+    at = "@toolbar.end";
+    menu_entries.push_back (lay::menu_item ("cm_prev_display_state", "prev_display_state", at, tl::to_string (QObject::tr ("Back<:/back_24px.png>"))));
+    menu_entries.push_back (lay::menu_item ("cm_next_display_state", "next_display_state", at, tl::to_string (QObject::tr ("Forward<:/forward_24px.png>"))));
+    menu_entries.push_back (lay::separator ("toolbar_post_navigation_group", at));
+
     //  secret menu entries
     at = "@secrets.end";
     menu_entries.push_back (lay::menu_item ("cm_paste_interactive", "paste_interactive:edit", at, tl::to_string (tr ("Paste Interactive"))));
@@ -2342,6 +2371,11 @@ public:
   lay::Plugin *create_plugin (db::Manager *manager, Dispatcher *, LayoutViewBase *view) const
   {
     return new LayoutViewFunctions (manager, view);
+  }
+
+  bool is_essential () const
+  {
+    return true;
   }
 };
 

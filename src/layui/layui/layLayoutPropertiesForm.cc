@@ -156,17 +156,14 @@ LayoutPropertiesForm::prop_pb_clicked ()
 
   db::Layout &layout = m_handles [m_index]->layout ();
   db::properties_id_type prop_id = layout.prop_id ();
+  db::properties_id_type org_prop_id = prop_id;
 
   lay::UserPropertiesForm props_form (this);
-  if (props_form.show (mp_view, m_index, prop_id, layout.begin_meta (), layout.end_meta ())) {
+  if (props_form.show (mp_view, m_index, prop_id, layout.begin_meta (), layout.end_meta ()) && prop_id != org_prop_id) {
 
-    if (mp_view->manager ()) {
-      mp_view->manager ()->transaction (tl::to_string (QObject::tr ("Edit layout's user properties")));
-    }
+    mp_view->transaction (tl::to_string (QObject::tr ("Edit layout's user properties")));
     layout.prop_id (prop_id);
-    if (mp_view->manager ()) {
-      mp_view->manager ()->commit ();
-    }
+    mp_view->commit ();
 
   }
 }

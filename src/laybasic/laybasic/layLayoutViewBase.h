@@ -247,6 +247,7 @@ public:
     LV_NoSelection = 1024,
     LV_NoPlugins = 2048,
     LV_NoPropertiesPopup = 4096,
+    LV_PrivateConfiguration = 8192,
     LV_NoServices = LV_NoMove + LV_NoTracker + LV_NoSelection + LV_NoPlugins
   };
 
@@ -282,6 +283,15 @@ public:
    *  a mode switch from the view.
    */
   virtual void switch_mode (int m);
+
+  /**
+   *  @brief Switches the mode - implementation of Dispatcher interface
+   *
+   *  This method is only called if the LayoutView is the root dispatcher
+   *  (e.g. if embedded in a modal context).
+   *  This version also needs to manage the toolbar menu.
+   */
+  virtual void select_mode (int m);
 
   /**
    *  @brief Gets the name of the active mode
@@ -2257,6 +2267,15 @@ public:
     }
   }
 
+  /**
+   *  @brief A regular callback needed for modal dialogs
+   *
+   *  This callback is used when the view is embedded in the debug inspector for example.
+   *  It does not depend on deferred methods which would cause side effects in the debugger
+   *  and does some additional things such as updating the menu with the current status
+   *  of undo/redo, clipboard and the display state navigation.
+   */
+  void tick ();
 
   /**
    *  @brief Enable or disable the actions for edit functions 
@@ -2619,6 +2638,17 @@ public:
    *  @brief Return true, if any cellview is editable
    */
   bool is_editable () const;
+
+  /**
+   *  @brief Update the menu's states based on the view state
+   *
+   *  View states are: undo/redo availability, edits_enabled state and display state navigation.
+   *
+   *  @param view The view to take the state from (can be null)
+   *  @param menu The menu to which to apply the changes
+   *  @param manager The db::Manager object for the undo state
+   */
+  static void update_action_states (lay::LayoutViewBase *view, lay::AbstractMenu *menu, db::Manager *manager);
 
   /**
    *  @brief Get the view_op's for rendering the layers
@@ -3153,6 +3183,9 @@ private:
 
   BookmarkList m_bookmarks;
 
+  std::vector<std::pair<std::string, std::string> > m_key_bindings;
+  std::vector<std::pair<std::string, bool> > m_hidden_flags;
+
   std::vector<lay::LayerPropertiesList *> m_layer_properties_lists;
   unsigned int m_current_layer_list;
 
@@ -3238,7 +3271,6 @@ protected:
   void shutdown ();
   void init_menu ();
 
-  virtual void finish ();
   virtual tl::Color default_background_color ();
   virtual void do_set_background_color (tl::Color color, tl::Color contrast);
   virtual void do_paste ();

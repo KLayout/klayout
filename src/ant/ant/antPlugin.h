@@ -40,6 +40,8 @@ public:
   PluginDeclaration ();
   ~PluginDeclaration ();
 
+  virtual bool is_essential () const { return true; }
+
   virtual void get_options (std::vector < std::pair<std::string, std::string> > &options) const;
   virtual void get_menu_entries (std::vector<lay::MenuEntry> &menu_entries) const;
   virtual lay::Plugin *create_plugin (db::Manager *manager, lay::Dispatcher *, lay::LayoutViewBase *view) const;
@@ -59,17 +61,11 @@ public:
   void register_annotation_template (const ant::Template &t, lay::Plugin *plugin = 0);
   void unregister_annotation_template (const std::string &category, lay::Plugin *plugin = 0);
 
-  static PluginDeclaration *instance ();
-
 private:
-  void update_current_template ();
-  void update_menu ();
-  
-  std::vector<ant::Template> m_templates;
-  int m_current_template;
-  tl::weak_collection<lay::ConfigureAction> m_actions;
-  bool m_current_template_updated;
-  bool m_templates_updated;
+  void update_current_template (lay::Dispatcher *dispatcher);
+  void update_menu (lay::Dispatcher *dispatcher);
+  static std::vector<const ant::Template *> templates (lay::Dispatcher *dispatcher);
+  static std::vector<lay::ConfigureAction *> ruler_actions (lay::Dispatcher *dispatcher);
 };
 
 }

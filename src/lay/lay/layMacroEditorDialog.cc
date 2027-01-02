@@ -1506,6 +1506,12 @@ MacroEditorDialog::eventFilter (QObject *obj, QEvent *event)
     return false;
   }
 
+  //  don't intercept events if we show the modal dialog of the variable view
+  //  (modal inspectors)
+  if (variableList->modal_dialog_visible ()) {
+    return false;
+  }
+
   if (m_in_exec) {
 
     if (lay::BusySection::is_busy ()) {
@@ -3946,4 +3952,3 @@ public:
 static tl::RegisteredClass<lay::PluginDeclaration> config_decl (new MacroEditorPluginDeclaration (), 1500, "MacroEditor");
 
 }
-

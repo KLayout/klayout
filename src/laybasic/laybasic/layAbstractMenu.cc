@@ -1793,6 +1793,58 @@ AbstractMenu::find_item_for_action (const Action *action, AbstractMenuItem *from
   return 0;
 }
 
+void
+AbstractMenu::apply_key_bindings (const std::vector<std::pair<std::string, std::string> > &key_bindings)
+{
+  std::map<lay::Action *, std::string> shortcuts;
+
+  for (std::vector<std::pair<std::string, std::string> >::const_iterator kb = key_bindings.begin (); kb != key_bindings.end (); ++kb) {
+    lay::AbstractMenuItem *item = find_item_exact (kb->first);
+    if (item && item->primary ()) {
+      lay::Action *a = item->action ();
+      if (a) {
+        auto s = shortcuts.find (a);
+        if (s != shortcuts.end ()) {
+          if (s->second.empty ()) {
+            s->second = kb->second;
+          }
+        } else {
+          shortcuts.insert (std::make_pair (a, kb->second));
+        }
+      }
+    }
+  }
+
+  for (auto s = shortcuts.begin (); s != shortcuts.end (); ++s) {
+    s->first->set_shortcut (s->second);
+  }
+}
+
+void
+AbstractMenu::apply_hidden_flags (const std::vector<std::pair<std::string, bool> > &hidden)
+{
+  std::map<lay::Action *, bool> hidden_flags;
+
+  for (std::vector<std::pair<std::string, bool> >::const_iterator hf = hidden.begin (); hf != hidden.end (); ++hf) {
+    lay::AbstractMenuItem *item = find_item_exact (hf->first);
+    if (item && item->primary ()) {
+      lay::Action *a = item->action ();
+      if (a) {
+        auto s = hidden_flags.find (a);
+        if (s != hidden_flags.end ()) {
+          s->second = (s->second || hf->second);
+        } else {
+          hidden_flags.insert (std::make_pair (a, hf->second));
+        }
+      }
+    }
+  }
+
+  for (auto hf = hidden_flags.begin (); hf != hidden_flags.end (); ++hf) {
+    hf->first->set_hidden (hf->second);
+  }
+}
+
 const AbstractMenuItem *
 AbstractMenu::find_item_exact (const std::string &path) const
 {

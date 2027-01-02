@@ -300,83 +300,90 @@ Template::from_string (const std::string &s)
 }
 
 std::string
+Template::to_string () const
+{
+  std::string r;
+
+  r += "mode=";
+  ant::RulerModeConverter mc;
+  r += mc.to_string (mode ());
+  r += ",";
+
+  r += "title=";
+  r += tl::to_word_or_quoted_string (title ());
+  r += ",";
+  r += "category=";
+  r += tl::to_word_or_quoted_string (category ());
+  r += ",";
+  r += "version=";
+  r += tl::to_string (version ());
+  r += ",";
+  r += "fmt=";
+  r += tl::to_word_or_quoted_string (fmt ());
+  r += ",";
+  r += "fmt_x=";
+  r += tl::to_word_or_quoted_string (fmt_x ());
+  r += ",";
+  r += "fmt_y=";
+  r += tl::to_word_or_quoted_string (fmt_y ());
+  r += ",";
+
+  r += "position=";
+  ant::PositionConverter pc;
+  r += pc.to_string (main_position ());
+  r += ",";
+
+  ant::AlignmentConverter ac;
+  r += "xalign=";
+  r += ac.to_string (main_xalign ());
+  r += ",";
+  r += "yalign=";
+  r += ac.to_string (main_yalign ());
+  r += ",";
+  r += "xlabel_xalign=";
+  r += ac.to_string (xlabel_xalign ());
+  r += ",";
+  r += "xlabel_yalign=";
+  r += ac.to_string (xlabel_yalign ());
+  r += ",";
+  r += "ylabel_xalign=";
+  r += ac.to_string (ylabel_xalign ());
+  r += ",";
+  r += "ylabel_yalign=";
+  r += ac.to_string (ylabel_yalign ());
+  r += ",";
+
+  r += "style=";
+  ant::StyleConverter sc;
+  r += sc.to_string (style ());
+  r += ",";
+
+  r += "outline=";
+  ant::OutlineConverter oc;
+  r += oc.to_string (outline ());
+  r += ",";
+
+  r += "snap=";
+  r += tl::to_string (snap ());
+  r += ",";
+
+  r += "angle_constraint=";
+  lay::ACConverter acc;
+  r += acc.to_string (angle_constraint ());
+
+  return r;
+}
+
+std::string
 Template::to_string (const std::vector<Template> &v)
 {
   std::string r;
   
   for (std::vector<Template>::const_iterator t = v.begin (); t != v.end (); ++t) {
-    
     if (! r.empty ()) {
       r += ";";
     }
-
-    r += "mode=";
-    ant::RulerModeConverter mc;
-    r += mc.to_string (t->mode ());
-    r += ",";
-
-    r += "title=";
-    r += tl::to_word_or_quoted_string (t->title ());
-    r += ",";
-    r += "category=";
-    r += tl::to_word_or_quoted_string (t->category ());
-    r += ",";
-    r += "version=";
-    r += tl::to_string (t->version ());
-    r += ",";
-    r += "fmt=";
-    r += tl::to_word_or_quoted_string (t->fmt ());
-    r += ",";
-    r += "fmt_x=";
-    r += tl::to_word_or_quoted_string (t->fmt_x ());
-    r += ",";
-    r += "fmt_y=";
-    r += tl::to_word_or_quoted_string (t->fmt_y ());
-    r += ",";
-    
-    r += "position=";
-    ant::PositionConverter pc;
-    r += pc.to_string (t->main_position ());
-    r += ",";
-
-    ant::AlignmentConverter ac;
-    r += "xalign=";
-    r += ac.to_string (t->main_xalign ());
-    r += ",";
-    r += "yalign=";
-    r += ac.to_string (t->main_yalign ());
-    r += ",";
-    r += "xlabel_xalign=";
-    r += ac.to_string (t->xlabel_xalign ());
-    r += ",";
-    r += "xlabel_yalign=";
-    r += ac.to_string (t->xlabel_yalign ());
-    r += ",";
-    r += "ylabel_xalign=";
-    r += ac.to_string (t->ylabel_xalign ());
-    r += ",";
-    r += "ylabel_yalign=";
-    r += ac.to_string (t->ylabel_yalign ());
-    r += ",";
-
-    r += "style=";
-    ant::StyleConverter sc;
-    r += sc.to_string (t->style ());
-    r += ",";
-    
-    r += "outline=";
-    ant::OutlineConverter oc;
-    r += oc.to_string (t->outline ());
-    r += ",";
-    
-    r += "snap=";
-    r += tl::to_string (t->snap ());
-    r += ",";
-
-    r += "angle_constraint=";
-    lay::ACConverter acc;
-    r += acc.to_string (t->angle_constraint ());
-
+    r += t->to_string ();
   }
  
   return r;

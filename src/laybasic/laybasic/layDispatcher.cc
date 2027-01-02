@@ -61,6 +61,11 @@ Dispatcher::Dispatcher (DispatcherDelegate *delegate, Plugin *parent, bool stand
 
 Dispatcher::~Dispatcher ()
 {
+  for (auto i = m_info.begin (); i != m_info.end (); ++i) {
+    delete i->second;
+  }
+  m_info.clear ();
+
   if (ms_dispatcher_instance == this) {
     ms_dispatcher_instance = 0;
   }
@@ -76,6 +81,30 @@ void Dispatcher::set_menu_parent_widget (QWidget *menu_parent_widget)
 void Dispatcher::make_menu ()
 {
   mp_menu.reset (new lay::AbstractMenu (this));
+}
+
+void
+Dispatcher::set_info (const std::string &key, DispatcherInfo *info)
+{
+  remove_info (key);
+  m_info [key] = info;
+}
+
+DispatcherInfo *
+Dispatcher::info (const std::string &key)
+{
+  auto i = m_info.find (key);
+  return i != m_info.end () ? i->second : 0;
+}
+
+void
+Dispatcher::remove_info (const std::string &key)
+{
+  auto i = m_info.find (key);
+  if (i != m_info.end ()) {
+    delete i->second;
+    m_info.erase (i);
+  }
 }
 
 bool
@@ -276,6 +305,12 @@ Dispatcher *
 Dispatcher::instance ()
 {
   return ms_dispatcher_instance;
+}
+
+void
+Dispatcher::set_instance (Dispatcher *root)
+{
+  ms_dispatcher_instance = root;
 }
 
 }

@@ -79,6 +79,7 @@ private:
   lay::LayoutViewBase *mp_view;
   bool m_visible;
   bool m_show_ruler;
+  bool m_unit_is_dbu;
   double m_grid;
   tl::Color m_color;
   tl::Color m_grid_color;

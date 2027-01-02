@@ -32,6 +32,8 @@
 #include "edtTextService.h"
 #include "edtBoxService.h"
 #include "edtPointService.h"
+#include "edtEdgeService.h"
+#include "edtEdgePairService.h"
 #include "edtInstService.h"
 #include "edtMainService.h"
 #include "edtPartialService.h"
@@ -149,6 +151,11 @@ public:
     return names;
   }
 
+  virtual bool is_essential () const
+  {
+    return true;
+  }
+
 private:
   std::string m_title;
   std::string m_mouse_mode;
@@ -182,6 +189,16 @@ static tl::RegisteredClass<lay::PluginDeclaration> config_decl5 (
   "edt::Service(Points)"
 );
 static tl::RegisteredClass<lay::PluginDeclaration> config_decl6 (
+  new edt::PluginDeclaration<edt::EdgeService> (tl::to_string (tr ("Edges")), std::string (), 0),
+  4015,
+  "edt::Service(Edge)"
+);
+static tl::RegisteredClass<lay::PluginDeclaration> config_decl7 (
+  new edt::PluginDeclaration<edt::EdgePairService> (tl::to_string (tr ("EdgePairs")), std::string (), 0),
+  4016,
+  "edt::Service(EdgePair)"
+);
+static tl::RegisteredClass<lay::PluginDeclaration> config_decl8 (
   new edt::PluginDeclaration<edt::InstService> (tl::to_string (tr ("Instances")), "instance:edit_mode\t" + tl::to_string (tr ("Instance")) + "\t<:instance_24px.png>" + tl::to_string (tr ("{Create a cell instance}")), &get_inst_options),
   4020, 
   "edt::Service(CellInstances)"
@@ -379,6 +396,11 @@ public:
     }
 
 #endif
+  }
+
+  virtual bool is_essential () const
+  {
+    return true;
   }
 
 private:

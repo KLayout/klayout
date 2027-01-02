@@ -539,6 +539,8 @@ LayoutView::event_filter (QObject *obj, QEvent *event, bool &taken)
 void
 LayoutView::init_ui (db::Manager *mgr)
 {
+  mp_global_dispatcher = 0;
+
   m_activated = true;
   m_always_show_source = false;
   m_always_show_ld = true;
@@ -692,8 +694,38 @@ LayoutView::init_ui (db::Manager *mgr)
 
   }
 
-  config_setup ();
-  finish ();
+  lay::Dispatcher *source_dispatcher = dispatcher ();
+
+  //  for views with a private configuration install a temporary global dispatcher which is us
+  if ((options () & lay::LayoutViewBase::LV_PrivateConfiguration) != 0) {
+
+    mp_global_dispatcher = lay::Dispatcher::instance ();
+    tl_assert (mp_global_dispatcher != 0);
+    set_plugin_parent (0);
+    tl_assert (dispatcher () == this);
+
+    lay::Dispatcher::set_instance (this);
+
+  }
+
+  if (dispatcher () == this) {
+
+    for (auto p = source_dispatcher->begin (); p != source_dispatcher->end (); ++p) {
+      config_set_always (p->first, p->second);
+    }
+
+    set_menu_parent_widget (mp_widget);
+    init_menu ();
+
+    config_end ();
+
+    if (mp_widget) {
+      menu ()->build (0, 0);
+    }
+
+  } else {
+    config_setup ();
+  }
 }
 
 LayoutView::~LayoutView ()
@@ -702,11 +734,27 @@ LayoutView::~LayoutView ()
   if (mp_widget) {
     mp_widget->view_deleted (this);
   }
+
+  //  restore the global dispatcher
+  if (mp_global_dispatcher) {
+    lay::Dispatcher::set_instance (mp_global_dispatcher);
+  }
 }
 
 QWidget *LayoutView::widget ()
 {
   return mp_widget;
+}
+
+void LayoutView::tick ()
+{
+  lay::LayoutViewBase::tick ();
+  if (mp_control_panel) {
+    mp_control_panel->tick ();
+  }
+  if (mp_hierarchy_panel) {
+    mp_hierarchy_panel->tick ();
+  }
 }
 
 void LayoutView::close ()
@@ -760,18 +808,6 @@ void LayoutView::close ()
   }
   mp_bookmarks_frame = 0;
   mp_bookmarks_view = 0;
-}
-
-void
-LayoutView::finish ()
-{
-  if (dispatcher () == this) {
-    set_menu_parent_widget (mp_widget);
-    init_menu ();
-    if (mp_widget) {
-      menu ()->build (0, 0);
-    }
-  }
 }
 
 void
@@ -1214,6 +1250,8 @@ LayoutView::config_finalize ()
   //  It's important that the editor option pages are updated last - because the
   //  configuration change may trigger other configuration changes
   dm_setup_editor_option_pages ();
+
+  LayoutViewBase::config_finalize ();
 }
 
 void

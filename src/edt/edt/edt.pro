@@ -11,6 +11,8 @@ DEFINES += MAKE_EDT_LIBRARY
   FORMS = \
     AlignOptionsDialog.ui \
     BoxPropertiesPage.ui \
+    EdgePropertiesPage.ui \
+    EdgePairPropertiesPage.ui \
     CopyModeDialog.ui \
     ChangeLayerOptionsDialog.ui \
     EditablePathPropertiesPage.ui \
@@ -36,6 +38,8 @@ DEFINES += MAKE_EDT_LIBRARY
 
 HEADERS = \
     edtBoxService.h \
+    edtEdgeService.h \
+    edtEdgePairService.h \
     edtDialogs.h \
     edtEditorHooks.h \
     edtEditorOptionsPages.h \
@@ -55,6 +59,8 @@ HEADERS = \
 
 SOURCES = \
     edtBoxService.cc \
+    edtEdgeService.cc \
+    edtEdgePairService.cc \
     edtDialogs.cc \
     edtEditorHooks.cc \
     edtEditorOptionsPages.cc \

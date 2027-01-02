@@ -311,6 +311,10 @@ struct WorkEdge
   db::EdgeProcessor::property_type prop;
 };
 
+static inline int edge_dir (const db::WorkEdge &e)
+{
+  return e.dy () < 0 ? -1 : (e.dy () == 0 ? 0 : 1);
+}
 /**
  *  @brief Compare edges by property ID
  */
@@ -318,7 +322,11 @@ struct EdgePropCompare
 {
   bool operator() (const db::WorkEdge &a, const db::WorkEdge &b) const
   {
-    return a.prop < b.prop;
+    if (a.prop != b.prop) {
+      return a.prop < b.prop;
+    } else {
+      return edge_dir (a) < edge_dir (b);
+    }
   }
 };
 
@@ -329,7 +337,13 @@ struct EdgePropCompareReverse
 {
   bool operator() (const db::WorkEdge &a, const db::WorkEdge &b) const
   {
-    return b.prop < a.prop;
+    if (a.prop != b.prop) {
+      return b.prop < a.prop;
+    } else {
+      //  we still compare the direction in the original order -> this makes coincident edges from the same bin sorted
+      //  by closing edge before opening edge.
+      return edge_dir (a) < edge_dir (b);
+    }
   }
 };
 
@@ -628,8 +642,8 @@ bool EdgePolygonOp::is_reset () const
 }
 
 bool EdgePolygonOp::prefer_touch () const 
-{ 
-  return m_include_touching; 
+{
+  return m_include_touching;
 }
 
 bool EdgePolygonOp::selects_edges () const 
@@ -2170,6 +2184,46 @@ EdgeProcessor::process (const std::vector<std::pair<db::EdgeSink *, db::EdgeEval
   redo_or_process (gen, false);
 }
 
+static bool
+skip_cancelled_edge (std::vector <WorkEdge>::iterator from, std::vector <WorkEdge>::iterator to, db::Coord y, bool north)
+{
+  if (from == to) {
+    return false;
+  }
+
+  bool fwd = (to > from);
+
+  const WorkEdge &current = *from;
+  int wc = edge_dir (current);
+
+  while (true) {
+
+    if (fwd) {
+      ++from;
+      if (from == to) {
+        return false;
+      }
+    } else {
+      if (from == to) {
+        return false;
+      }
+      --from;
+    }
+
+    if (from->prop != current.prop) {
+      return false;
+    }
+
+    if ((north && edge_ymax (*from) > y) || (!north && edge_ymin (*from) < y)) {
+      wc += edge_dir (*from);
+      if (wc == 0) {
+        return true;
+      }
+    }
+
+  }
+}
+
 void
 EdgeProcessor::redo_or_process (const std::vector<std::pair<db::EdgeSink *, db::EdgeEvaluatorBase *> > &gen, bool redo)
 {
@@ -2518,8 +2572,6 @@ EdgeProcessor::redo_or_process (const std::vector<std::pair<db::EdgeSink *, db::
 
               std::vector <WorkEdge>::iterator e = mp_work_edges->end ();
 
-              std::vector <WorkEdge>::iterator cc0 = cc;
-
               std::vector <WorkEdge>::iterator fc = cc;
               do {
                 ++fc;
@@ -2538,8 +2590,10 @@ EdgeProcessor::redo_or_process (const std::vector<std::pair<db::EdgeSink *, db::
                 }
               }
 
+              auto cc0 = cc;
+
               //  treat all coincident edges
-              do {
+              while (cc != fc) {
 
                 if (cc->dy () != 0) {
 
@@ -2548,10 +2602,10 @@ EdgeProcessor::redo_or_process (const std::vector<std::pair<db::EdgeSink *, db::
                   }
                   
                   if ((cc->dy () > 0) == prefer_touch) {
-                    if (edge_ymax (*cc) > y) {
+                    if (edge_ymax (*cc) > y && ! skip_cancelled_edge (cc, fc, y, true)) {
                       gs.north_edge (prefer_touch, cc->prop);
                     }
-                    if (edge_ymin (*cc) < y) {
+                    if (edge_ymin (*cc) < y && ! skip_cancelled_edge (cc, fc, y, false)) {
                       gs.south_edge (prefer_touch, cc->prop);
                     }
                   }
@@ -2560,7 +2614,7 @@ EdgeProcessor::redo_or_process (const std::vector<std::pair<db::EdgeSink *, db::
 
                 ++cc;
 
-              } while (cc != fc);
+              }
 
               //  Give the edge selection operator a chance to select edges now
               if (selects_edges) {
@@ -2575,20 +2629,20 @@ EdgeProcessor::redo_or_process (const std::vector<std::pair<db::EdgeSink *, db::
               //  than the other ones (see previous loop). Hence we have some
               //  symmetry of events which simplify implementation of the 
               //  InteractionDetector for example.
-              do {
+              while (fc != cc0) {
 
                 --fc;
 
                 if (fc->dy () != 0 && (fc->dy () > 0) != prefer_touch) {
-                  if (edge_ymax (*fc) > y) {
+                  if (edge_ymax (*fc) > y && ! skip_cancelled_edge (fc, cc0, y, true)) {
                     gs.north_edge (! prefer_touch, fc->prop);
                   }
-                  if (edge_ymin (*fc) < y) {
+                  if (edge_ymin (*fc) < y && ! skip_cancelled_edge (fc, cc0, y, false)) {
                     gs.south_edge (! prefer_touch, fc->prop);
                   }
                 }
 
-              } while (fc != cc0);
+              }
 
               gs.end_coincident ();
 

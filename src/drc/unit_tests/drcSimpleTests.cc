@@ -1744,6 +1744,16 @@ TEST(102d_edge_modes)
   run_test (_this, "102", true);
 }
 
+TEST(103_issue2602)
+{
+  run_test (_this, "103", false);
+}
+
+TEST(103d_issue2602)
+{
+  run_test (_this, "103", true);
+}
+
 TEST(110_RDBVariantAssignment)
 {
   std::string rs = tl::testdata ();

@@ -202,6 +202,15 @@ EdgeToPolygonLocalOperation::do_compute_local (db::Layout * /*layout*/, db::Cell
   }
 }
 
+db::Coord
+EdgeToPolygonLocalOperation::dist () const
+{
+  //  Edge interaction distance is 1 to force overlap between edges and edge/boxes.
+  //  Even in the "don't include borders" case this is required as touching edges
+  //  may cancel (issue #2602).
+  return 1;
+}
+
 // ---------------------------------------------------------------------------------------------
 //  Edge2EdgeInteractingLocalOperation implementation
 
